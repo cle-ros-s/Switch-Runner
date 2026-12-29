@@ -744,4 +744,53 @@ const PHASES = [
     orbs: [[910,200],[1880,540],[2450,240],[3040,540],[3770,240],[4180,220],[4530,240],[5040,540]],
     portal: { x: 5240, y: G - 120 },
   },
+  {
+    // teleports: { a: {x,y}, b: {x,y}, col?, flip?, oneWay? }
+    //   matching colours link together; flip: true also inverts gravity on warp
+    level: 3,
+    doubleJump: true,
+    gravityFlip: true,
+    name: 'PHASE 17 — TELEPORTATION PORTALS',
+    desc: 'Warp through linked portals, walls and gravity chambers',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      // A: solid wall chamber (warp through it)
+      { x: 0,    y: G,   w: 1400, h: 200 },
+      { x: 640,  y: 120, w: 60,   h: 480 },
+      // B: gravity-flip portal chamber
+      { x: 1550, y: 120, w: 800,  h: 28 },
+      { x: 2450, y: G,   w: 500,  h: 200 },
+      // C: mid-air warp over a giant void
+      { x: 3500, y: 420, w: 360,  h: 24 },
+      // D: switch vault (warp up to hit RED switch, warp back to pass the laser)
+      { x: 4000, y: G,   w: 1100, h: 200 },
+      { x: 4200, y: 200, w: 460,  h: 24 },
+      // E: final warp to exit
+      { x: 5450, y: G,   w: 550,  h: 200 },
+    ],
+    teleports: [
+      { a: { x: 480,  y: G - 45 }, b: { x: 860,  y: G - 45 }, col: '#00f5d4' },
+      { a: { x: 1260, y: G - 45 }, b: { x: 1650, y: 195 },    col: '#ff9f1c', flip: true },
+      { a: { x: 3060, y: 460 },    b: { x: 3560, y: 360 },    col: '#39ff14', oneWay: true },
+      { a: { x: 4160, y: G - 45 }, b: { x: 4280, y: 150 },    col: '#ff2a6d' },
+      { a: { x: 4980, y: G - 45 }, b: { x: 5540, y: G - 45 }, col: '#b967ff', oneWay: true },
+    ],
+    hazards: [
+      { x: 1980, y: 148, w: 20, h: 50 },
+      { x: 4680, y: 260, laser: { a: Math.PI / 2, len: 340 }, ch: 'R' },
+    ],
+    switches: [
+      { x: 4540, y: 200, ch: 'R' },
+    ],
+    tutorial: [
+      { x: 0,    t: 'TELEPORT PORTALS', s: 'Step into a portal to warp to its matching colour twin' },
+      { x: 1000, t: 'GRAVITY WARP',     s: 'Portals marked  ⇅  automatically flip your gravity when you warp!' },
+      { x: 2500, t: 'MID-AIR WARP',     s: 'Double jump into the green portal floating over the void' },
+      { x: 4000, t: 'PORTAL VAULT',     s: 'Warp up to the vault, flip RED to cut the laser, then warp back down' },
+      { x: 5400, t: 'EXIT PORTAL',      s: 'Step into the final exit portal' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 960, y: G }, { x: 2500, y: G }, { x: 4040, y: G }],
+    orbs: [[320,540],[1080,540],[1990,240],[2740,540],[3720,360],[4420,140],[4820,540],[5680,540]],
+    portal: { x: 5840, y: G - 120 },
+  },
 ];

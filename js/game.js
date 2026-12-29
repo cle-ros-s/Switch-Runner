@@ -21,7 +21,7 @@ const GRAV = 2200, MOVE = 420, ACCEL = 3200, FRICTION = 2800, JUMP_V = 820, COYO
 
 // ---------- State ----------
 let L, phaseIdx = 0, mode = 'menu';
-let P, plats, orbs, cam, cp, step, deaths, time, timeLeft, trail, particles, portal, hz = [];
+let P, plats, orbs, cam, cp, step, deaths, time, timeLeft, trail, particles, portal, hz = [], tps = [], tpCd = 0;
 // Electric barriers: active unless pulsing-off or power cut by a switch channel
 // ch: barrier is ON while channel OFF;  inv: true flips it (ON while channel ON)
 const hzActive = h => {
@@ -58,6 +58,8 @@ function loadPhase(i) {
   hz = (L.hazards || []).map(h => h.bot
     ? { ...h, w: 34, h: h.bot.fly ? 24 : 38, y: h.bot.fly ? h.y : h.y - 38, bx: h.x, by: h.bot.fly ? h.y : h.y - 38, dir: 1 }
     : { ...h, bx: h.x, by: h.y });
+  tps = (L.teleports || []).map(t => ({ ...t, col: t.col || '#00f5d4' }));
+  tpCd = 0;
   sws = {}; cpSw = {}; flash = 0;
   P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, jumps: 0, grav: 1, canFlip: true, face: 1 };
   cpGrav = 1;
@@ -241,6 +243,41 @@ function update(dt) {
   if (ns > step) { step = ns; showPrompt(); }
   // orbs
   for (const o of orbs) if (!o.got && Math.hypot(P.x + 16 - o.x, P.y + 20 - o.y) < 32) { o.got = true; burst(o.x, o.y, '#f9f871', 15); }
+  // teleportation portals
+  if (tpCd > 0) tpCd -= dt;
+  else for (const t of tps) {
+    const px = P.x + P.w / 2, py = P.y + P.h / 2;
+    const hitA = Math.hypot(px - t.a.x, py - t.a.y) < 34;
+    const hitB = !t.oneWay && Math.hypot(px - t.b.x, py - t.b.y) < 34;
+    if (hitA || hitB) {
+      const dst = hitA ? t.b : t.a, src = hitA ? t.a : t.b;
+      burst(src.x, src.y, t.col, 24);
+      P.x = dst.x - P.w / 2; P.y = dst.y - P.h / 2; P.vy *= 0.3; P.ground = false; P.on = null;
+      if (t.flip) { P.grav *= -1; P.canFlip = true; }
+      burst(dst.x, dst.y, t.col, 28);
+      flash = 0.55; flashCol = t.col; tpCd = 0.45;
+      break;
+    }
+  }
+  // teleportation portals
+  for (const t of tps) {
+    for (const [end, isB] of [[t.a, false], [t.b, true]]) {
+      glow(t.col, 24); ctx.strokeStyle = t.col; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(end.x, end.y, 18 + Math.sin(time * 6) * 3, 34, 0, 0, 7); ctx.stroke();
+      ctx.fillStyle = t.col + '33'; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(end.x, end.y, 10, time * 4, time * 4 + 4.2); ctx.stroke();
+      ctx.shadowBlur = 0;
+      if (t.flip) {
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText('⇅', end.x, end.y - 42);
+      } else if (t.oneWay && isB) {
+        ctx.fillStyle = t.col; ctx.font = 'bold 11px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText('OUT', end.x, end.y - 42);
+      }
+    }
+  }
+
   // portal
   if (P.x + P.w > portal.x && P.x < portal.x + portal.w && P.y + P.h > portal.y && !portalLocked()) finish();
 
@@ -490,6 +527,25 @@ function draw() {
   for (const o of orbs) if (!o.got) {
     glow('#f9f871', 20); ctx.fillStyle = '#f9f871';
     ctx.beginPath(); ctx.arc(o.x, o.y + Math.sin(time * 4 + o.x) * 5, 8, 0, 7); ctx.fill();
+  }
+
+  // teleportation portals
+  for (const t of tps) {
+    for (const [end, isB] of [[t.a, false], [t.b, true]]) {
+      glow(t.col, 24); ctx.strokeStyle = t.col; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(end.x, end.y, 18 + Math.sin(time * 6) * 3, 34, 0, 0, 7); ctx.stroke();
+      ctx.fillStyle = t.col + '33'; ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.arc(end.x, end.y, 10, time * 4, time * 4 + 4.2); ctx.stroke();
+      ctx.shadowBlur = 0;
+      if (t.flip) {
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText('⇅', end.x, end.y - 42);
+      } else if (t.oneWay && isB) {
+        ctx.fillStyle = t.col; ctx.font = 'bold 11px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText('OUT', end.x, end.y - 42);
+      }
+    }
   }
 
   // portal
