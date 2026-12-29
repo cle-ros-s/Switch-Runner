@@ -1105,4 +1105,65 @@ const PHASES = [
     orbs: [[720,210],[1195,480],[1475,440],[2040,140],[2695,480],[2995,420],[3295,480],[4400,210],[4680,540]],
     portal: { x: 4760, y: G - 120, requires: ['R', 'Y', 'B'] },
   },
+  {
+    level: 4,
+    doubleJump: true,
+    gravityFlip: true,
+    countdown: 55,
+    name: 'PHASE 24 — COUNTDOWN SURVIVAL',
+    desc: '55 seconds to survive the collapsing Final Dimension',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      // A: turbo boost + rapid-collapse bridge
+      { x: 0,    y: G,   w: 480,  h: 200 },
+      { x: 500,  y: G,   w: 115,  h: 24, crumble: 0.22 },
+      { x: 623,  y: G,   w: 115,  h: 24, crumble: 0.22 },
+      { x: 746,  y: G,   w: 115,  h: 24, crumble: 0.22 },
+      { x: 869,  y: G,   w: 115,  h: 24, crumble: 0.22 },
+      { x: 992,  y: G,   w: 115,  h: 24, crumble: 0.22 },
+      { x: 1140, y: G,   w: 440,  h: 200 },
+      // B: gravity warp -> morphing ceiling run
+      { x: 1720, y: 120, w: 320,  h: 28, morph: { w2: 140, speed: 2.4 } },
+      { x: 2200, y: 120, w: 320,  h: 28, morph: { w2: 140, speed: 2.4, phase: Math.PI } },
+      { x: 2660, y: G,   w: 440,  h: 200 },
+      // C: invisible stepping stones under a sweeping laser
+      { x: 3240, y: 520, w: 150,  h: 24, invis: true },
+      { x: 3560, y: 450, w: 150,  h: 24, invis: true },
+      { x: 3880, y: 520, w: 150,  h: 24, invis: true },
+      { x: 4180, y: G,   w: 960,  h: 200 },
+      // D: turbo chasm + final portal gauntlet
+      { x: 5680, y: G,   w: 1120, h: 200 },
+    ],
+    teleports: [
+      { a: { x: 1460, y: G - 45 }, b: { x: 1800, y: 190 }, col: '#ff9f1c', flip: true, oneWay: true },
+    ],
+    boosts: [
+      { x: 340,  y: G - 40, dur: 2.5 },
+      { x: 4620, y: G - 40, dur: 2.8 },
+      { x: 5040, y: G - 40, dur: 2.8 },
+    ],
+    hazards: [
+      { x: 800,  y: 440, spin: { r: 125, speed: 1.6, arms: 2 } },
+      { x: 2100, y: 150, w: 20, h: 65 },
+      { x: 3635, y: 140, laser: { a: Math.PI / 2, len: 330, sweep: { arc: 0.55, speed: 1.5 } } },
+      { x: 3360, y: 390, bot: { range: 280, speed: 160, fly: true } },
+      { x: 4860, y: G - 320, w: 24, h: 320, ch: 'R' },
+      { x: 5940, y: G,   bot: { range: 280, speed: 200 } },
+      { x: 6340, y: 460, spin: { r: 120, speed: -1.5, arms: 4 } },
+    ],
+    switches: [
+      { x: 4420, y: G, ch: 'R', timer: 3 },
+      { x: 5820, y: G, ch: 'B' },
+    ],
+    tutorial: [
+      { x: 0,    t: 'DIMENSION COLLAPSE — 55s!', s: 'Grab the boost and sprint across the collapsing bridge!' },
+      { x: 1200, t: 'CEILING WARP',              s: 'Take the gravity portal and ride the morphing ceilings' },
+      { x: 2700, t: 'HIDDEN PATH',               s: 'Cross the invisible platforms past the drone and sweeping laser' },
+      { x: 4220, t: 'TURBO GATE',                s: 'Hit 3s RED, grab the boosts, and clear the massive chasm!' },
+      { x: 5700, t: 'FINAL SURVIVAL',            s: 'Flip BLUE to unlock the exit — dodge the bot and turbine!' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1220, y: G }, { x: 2720, y: G }, { x: 4240, y: G }, { x: 5740, y: G }],
+    orbs: [[790,540],[2000,210],[2360,210],[3315,460],[3635,390],[3955,460],[4740,540],[5400,460],[6100,520],[6480,540]],
+    portal: { x: 6640, y: G - 120, requires: ['B'] },
+  },
 ];
