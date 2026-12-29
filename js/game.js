@@ -21,7 +21,7 @@ const GRAV = 2200, MOVE = 420, ACCEL = 3200, FRICTION = 2800, JUMP_V = 820, COYO
 
 // ---------- State ----------
 let L, phaseIdx = 0, mode = 'menu';
-let P, plats, orbs, cam, cp, step, deaths, time, timeLeft, trail, particles, portal, hz = [], tps = [], tpCd = 0;
+let P, plats, orbs, cam, cp, step, deaths, time, timeLeft, trail, particles, portal, hz = [], tps = [], tpCd = 0, boosts = [];
 // Electric barriers: active unless pulsing-off or power cut by a switch channel
 // ch: barrier is ON while channel OFF;  inv: true flips it (ON while channel ON)
 const hzActive = h => {
@@ -59,9 +59,10 @@ function loadPhase(i) {
     ? { ...h, w: 34, h: h.bot.fly ? 24 : 38, y: h.bot.fly ? h.y : h.y - 38, bx: h.x, by: h.bot.fly ? h.y : h.y - 38, dir: 1 }
     : { ...h, bx: h.x, by: h.y });
   tps = (L.teleports || []).map(t => ({ ...t, col: t.col || '#00f5d4' }));
+  boosts = (L.boosts || []).map(b => ({ ...b, cd: 0 }));
   tpCd = 0;
   sws = {}; cpSw = {}; flash = 0;
-  P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, jumps: 0, grav: 1, canFlip: true, face: 1 };
+  P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, jumps: 0, grav: 1, canFlip: true, boost: 0, boostMult: 1.75, face: 1 };
   cpGrav = 1;
   cam = 0; cp = 0; step = -1; deaths = 0; time = 0; timeLeft = L.countdown || 0; trail = []; particles = [];
   $('phaseName').textContent = L.name;
@@ -78,7 +79,7 @@ function respawn() {
   deaths++;
   burst(P.x + 16, P.y + 20, '#ff2a6d', 30);
   const c = L.checkpoints[cp];
-  P.grav = cpGrav; P.canFlip = true;
+  P.grav = cpGrav; P.canFlip = true; P.boost = 0;
   P.x = c.x; P.y = cpGrav > 0 ? c.y - P.h - 20 : c.y + 20; P.vx = P.vy = 0; P.on = null;
   sws = { ...cpSw };
   for (const s of switches) if (s.timer) { s.left = 0; sws[s.ch || 0] = false; }
@@ -139,9 +140,12 @@ function update(dt) {
     if (P.on.ride && !P.on.active) { P.on.active = true; burst(P.on.x + P.on.w / 2, P.on.y + 24, '#00f5d4', 15); }
   }
 
-  // horizontal
+  // horizontal (with speed boost)
+  if (P.boost > 0) P.boost = Math.max(0, P.boost - dt);
+  const maxSpd = P.boost > 0 ? MOVE * P.boostMult : MOVE;
+  const accel = P.boost > 0 ? ACCEL * 1.8 : ACCEL;
   const dir = (right() ? 1 : 0) - (left() ? 1 : 0);
-  if (dir) { P.vx = Math.max(-MOVE, Math.min(MOVE, P.vx + dir * ACCEL * dt)); P.face = dir; }
+  if (dir) { P.vx = Math.max(-maxSpd, Math.min(maxSpd, P.vx + dir * accel * dt)); P.face = dir; }
   else { const f = FRICTION * dt; P.vx = Math.abs(P.vx) <= f ? 0 : P.vx - Math.sign(P.vx) * f; }
 
   // jump & gravity flip
@@ -282,6 +286,16 @@ function update(dt) {
     }
   }
 
+  // speed boost pads
+  for (const b of boosts) {
+    if (b.cd > 0) { b.cd -= dt; continue; }
+    if (Math.hypot(P.x + 16 - b.x, P.y + 20 - b.y) < 36) {
+      P.boost = b.dur || 2.5; P.boostMult = b.mult || 1.75;
+      P.vx = P.face * MOVE * P.boostMult;
+      b.cd = 0.6; flash = 0.4; flashCol = '#f9f871';
+      burst(b.x, b.y, '#f9f871', 22);
+    }
+  }
   // portal
   if (P.x + P.w > portal.x && P.x < portal.x + portal.w && P.y + P.h > portal.y && !portalLocked()) finish();
 
@@ -333,7 +347,8 @@ function updateHUD() {
   const got = orbs.filter(o => o.got).length;
   const clk = L.countdown ? `ESCAPE ${timeLeft.toFixed(1)}s` : `TIME ${time.toFixed(1)}s`;
   const gravStr = L.gravityFlip ? `GRAV ${P.grav > 0 ? '↓' : '↑'}   ` : '';
-  $('stats').textContent = gravStr + switchHUD() + `ORBS ${got}/${orbs.length}   FALLS ${deaths}   ${clk}`;
+  const bstStr = P.boost > 0 ? `BOOST ${P.boost.toFixed(1)}s   ` : '';
+  $('stats').textContent = bstStr + gravStr + switchHUD() + `ORBS ${got}/${orbs.length}   FALLS ${deaths}   ${clk}`;
   $('progress').style.width = Math.min(100, P.x / portal.x * 100) + '%';
 }
 
@@ -575,6 +590,18 @@ function draw() {
     }
   }
 
+  // speed boost pads
+  for (const b of boosts) {
+    glow('#f9f871', 20); ctx.strokeStyle = '#f9f871'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(b.x, b.y, 20 + Math.sin(time * 8) * 2, 0, 7); ctx.stroke();
+    ctx.fillStyle = 'rgba(249,248,113,0.18)'; ctx.fill();
+    for (let k = -1; k <= 0; k++) {
+      const cx = b.x + k * 9 + 4;
+      ctx.beginPath(); ctx.moveTo(cx - 5, b.y - 7); ctx.lineTo(cx + 3, b.y); ctx.lineTo(cx - 5, b.y + 7); ctx.stroke();
+    }
+    ctx.shadowBlur = 0;
+  }
+
   // portal
   const locked = portalLocked(), pc = locked ? '#555' : '#d300c5';
   glow(pc, locked ? 5 : 40); ctx.strokeStyle = pc; ctx.lineWidth = 5;
@@ -599,8 +626,11 @@ function draw() {
   }
 
   // player
-  const pCol = P.grav < 0 ? '#00f5d4' : '#05d9e8';
-  trail.forEach((t, i) => { ctx.fillStyle = P.grav < 0 ? `rgba(0,245,212,${i / 40})` : `rgba(5,217,232,${i / 40})`; ctx.fillRect(t.x, t.y, P.w, P.h); });
+  const pCol = P.boost > 0 ? '#f9f871' : P.grav < 0 ? '#00f5d4' : '#05d9e8';
+  trail.forEach((t, i) => {
+    ctx.fillStyle = P.boost > 0 ? `rgba(249,248,113,${i / 24})` : P.grav < 0 ? `rgba(0,245,212,${i / 40})` : `rgba(5,217,232,${i / 40})`;
+    ctx.fillRect(t.x, t.y, P.w, P.h);
+  });
   if (L.doubleJump && !P.ground && P.jumps > 0) { // air-jump ready indicator
     glow('#ff2a6d', 12); ctx.strokeStyle = '#ff2a6d'; ctx.lineWidth = 2;
     ctx.beginPath(); ctx.ellipse(P.x + P.w / 2, P.y + (P.grav > 0 ? P.h + 6 : -6), 14, 4, 0, 0, 7); ctx.stroke(); ctx.shadowBlur = 0;

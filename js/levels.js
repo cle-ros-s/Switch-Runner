@@ -838,4 +838,60 @@ const PHASES = [
     orbs: [[750,490],[1030,440],[1310,490],[2260,200],[2740,200],[3685,440],[3985,330],[4295,220],[5090,300],[5410,380]],
     portal: { x: 6020, y: G - 120 },
   },
+  {
+    // boosts: { x, y, dur?, mult? }  speed-boost ring (default 2.5s at 1.75x speed)
+    level: 3,
+    doubleJump: true,
+    gravityFlip: true,
+    name: 'PHASE 19 — SPEED BOOST',
+    desc: 'Hit turbo rings to clear massive chasms and outrun collapsing bridges',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      // A: first turbo chasm
+      { x: 0,    y: G,   w: 620,  h: 200 },
+      { x: 1180, y: G,   w: 520,  h: 200 },
+      // B: rapid-collapse turbo bridge
+      { x: 1720, y: G,   w: 120,  h: 24, crumble: 0.22 },
+      { x: 1848, y: G,   w: 120,  h: 24, crumble: 0.22 },
+      { x: 1976, y: G,   w: 120,  h: 24, crumble: 0.22 },
+      { x: 2104, y: G,   w: 120,  h: 24, crumble: 0.22 },
+      { x: 2232, y: G,   w: 120,  h: 24, crumble: 0.22 },
+      { x: 2380, y: G,   w: 440,  h: 200 },
+      // C: ceiling speed run (gravity warp + boost)
+      { x: 2960, y: 120, w: 460,  h: 28 },
+      { x: 3920, y: 120, w: 460,  h: 28 },
+      { x: 4300, y: G,   w: 980,  h: 200 },
+      // D: turbo finale across two huge sky gaps
+      { x: 5820, y: 520, w: 320,  h: 24 },
+      { x: 6680, y: G,   w: 560,  h: 200 },
+    ],
+    boosts: [
+      { x: 460,  y: G - 40, dur: 2.6 },
+      { x: 1560, y: G - 40, dur: 2.5 },
+      { x: 3280, y: 185,    dur: 2.6 },
+      { x: 4640, y: G - 40, dur: 2.6 },
+      { x: 5160, y: G - 40, dur: 2.8 },
+      { x: 6020, y: 475,    dur: 2.8 },
+    ],
+    teleports: [
+      { a: { x: 2720, y: G - 45 }, b: { x: 3040, y: 190 }, col: '#ff9f1c', flip: true, oneWay: true },
+    ],
+    hazards: [
+      { x: 5020, y: G - 320, w: 24, h: 320, ch: 'R' },
+      { x: 6360, y: 180, laser: { a: Math.PI / 2, len: 360, sweep: { arc: 0.55, speed: 1.4 } } },
+    ],
+    switches: [
+      { x: 4460, y: G, ch: 'R', timer: 2.4 },
+    ],
+    tutorial: [
+      { x: 0,    t: 'SPEED BOOST',     s: 'Run through glowing  >>  rings for a burst of turbo speed!' },
+      { x: 1220, t: 'TURBO BRIDGE',    s: 'Hit the boost ring to outrun the 0.22s collapsing bridge' },
+      { x: 2440, t: 'CEILING BOOST',   s: 'Warp to the ceiling, grab the boost, and clear the huge sky gap' },
+      { x: 4320, t: 'BEAT THE GATE',   s: 'Flip the 2.4s RED switch, grab the boost, and rocket past the barrier' },
+      { x: 5200, t: 'TURBO FINALE',    s: 'Chain the last two boost rings straight into the exit portal!' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1260, y: G }, { x: 2460, y: G }, { x: 4360, y: G }, { x: 5880, y: 520 }],
+    orbs: [[900,480],[1900,540],[2160,540],[3660,220],[4860,540],[5540,440],[6380,440],[6880,540]],
+    portal: { x: 7060, y: G - 120 },
+  },
 ];
