@@ -491,4 +491,55 @@ const PHASES = [
     orbs: [[850,480],[1660,340],[2300,520],[2980,320],[3420,200],[3920,260],[4550,270],[5170,210],[5580,340]],
     portal: { x: 5740, y: 400 - 120 },
   },
+  {
+    // laser: { a, len, sweep?: { arc, speed, phase? } }  turret beam (a = angle in radians)
+    level: 2,
+    doubleJump: true,
+    name: 'PHASE 12 — LASER AVOIDANCE',
+    desc: 'Dodge pulsing beams, sweeping turrets and laser grids',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 1750, h: 200 },
+      // B: rooftop with sweeping searchlights
+      { x: 1960, y: 520, w: 820,  h: 280 },
+      // C: floating laser grid
+      { x: 3000, y: 460, w: 180,  h: 24 },
+      { x: 3380, y: 380, w: 180,  h: 24 },
+      { x: 3760, y: 460, w: 180,  h: 24 },
+      // D: switch terrace + laser cage
+      { x: 4140, y: G,   w: 1650, h: 200 },
+    ],
+    hazards: [
+      // A: pulsing horizontal beams (double-jump over or wait)
+      { x: 960,  y: G - 30, laser: { a: Math.PI, len: 380 }, pulse: { on: 1.5, off: 1.4, offset: 0 } },
+      { x: 1560, y: G - 30, laser: { a: Math.PI, len: 420 }, pulse: { on: 1.5, off: 1.4, offset: 0.7 } },
+      { x: 1560, y: G - 120, laser: { a: Math.PI, len: 420 }, pulse: { on: 1.5, off: 1.4, offset: 0.7 } },
+      // B: overhead sweeping turrets
+      { x: 2220, y: 180, laser: { a: Math.PI / 2, len: 360, sweep: { arc: 0.65, speed: 1.3 } } },
+      { x: 2560, y: 180, laser: { a: Math.PI / 2, len: 360, sweep: { arc: 0.65, speed: 1.3, phase: Math.PI } } },
+      // C: laser grid across the floating platforms
+      { x: 3280, y: 160, laser: { a: Math.PI / 2, len: 360 }, pulse: { on: 1.3, off: 1.4, offset: 0 } },
+      { x: 3660, y: 160, laser: { a: Math.PI / 2, len: 360 }, pulse: { on: 1.3, off: 1.4, offset: 0.8 } },
+      { x: 3940, y: 310, laser: { a: Math.PI, len: 940 }, pulse: { on: 1.2, off: 1.6, offset: 0.4 } },
+      // D: laser cage disabled by the RED switch
+      { x: 4680, y: 220, laser: { a: Math.PI / 2, len: 380 }, ch: 'R' },
+      { x: 4760, y: 220, laser: { a: Math.PI / 2, len: 380 }, ch: 'R' },
+      { x: 4840, y: 220, laser: { a: Math.PI / 2, len: 380 }, ch: 'R' },
+      // E: final sweeping turret before the exit
+      { x: 5220, y: 220, laser: { a: Math.PI / 2, len: 390, sweep: { arc: 0.7, speed: 1.6 } } },
+    ],
+    switches: [
+      { x: 4380, y: G, ch: 'R' },
+    ],
+    tutorial: [
+      { x: 0,    t: 'LASER TURRETS',   s: 'Red sightlines warn you before a laser fires — jump over or wait it out' },
+      { x: 1850, t: 'SWEEPING BEAMS',  s: 'Overhead turrets sweep the rooftop — double jump over the beam' },
+      { x: 2880, t: 'LASER GRID',      s: 'Time your double jumps between the pulsing vertical and horizontal beams' },
+      { x: 4140, t: 'DISABLE THE CAGE', s: 'Hit the RED switch to shut down the laser security cage' },
+      { x: 4950, t: 'FINAL SWEEP',     s: 'Clear the last turret and step into the exit portal' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 2000, y: 520 }, { x: 3020, y: 460 }, { x: 4180, y: G }],
+    orbs: [[760,500],[1350,410],[2220,450],[2560,450],[3090,400],[3470,320],[3850,400],[4760,520],[5220,480]],
+    portal: { x: 5600, y: G - 120 },
+  },
 ];

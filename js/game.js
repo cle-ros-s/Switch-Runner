@@ -180,6 +180,11 @@ function update(dt) {
         const t = Math.max(0, Math.min(1, ((px - h.x) * dx + (py - h.y) * dy) / (h.spin.r * h.spin.r)));
         if (Math.hypot(px - (h.x + dx * t), py - (h.y + dy * t)) < 18) { hit = true; break; }
       }
+    } else if (h.laser) {
+      const px = P.x + P.w / 2, py = P.y + P.h / 2, a = laserAngle(h);
+      const dx = Math.cos(a) * h.laser.len, dy = Math.sin(a) * h.laser.len;
+      const t = Math.max(0, Math.min(1, ((px - h.x) * dx + (py - h.y) * dy) / (h.laser.len * h.laser.len)));
+      if (Math.hypot(px - (h.x + dx * t), py - (h.y + dy * t)) < 16) hit = true;
     } else if (P.x + 4 < h.x + h.w && P.x + P.w - 4 > h.x && P.y + 4 < h.y + h.h && P.y + P.h - 2 > h.y) {
       hit = true;
     }
@@ -510,6 +515,7 @@ function draw() {
 
 function drawBarrier(h) {
   if (h.spin) return drawSpinner(h);
+  if (h.laser) return drawLaser(h);
   const on = hzActive(h), col = CH[h.ch] || '#ffd60a', vert = h.h >= h.w;
   // emitter posts
   ctx.fillStyle = '#333'; ctx.strokeStyle = col; ctx.lineWidth = 2;
@@ -532,6 +538,37 @@ function drawBarrier(h) {
     ctx.stroke();
   }
   ctx.shadowBlur = 0;
+}
+
+function laserAngle(h) {
+  const L = h.laser;
+  if (L.sweep) return L.a + Math.sin(time * L.sweep.speed + (L.sweep.phase || 0)) * L.sweep.arc;
+  return L.a;
+}
+
+function drawLaser(h) {
+  const on = hzActive(h), col = CH[h.ch] || '#ff1744', a = laserAngle(h);
+  const ex = h.x + Math.cos(a) * h.laser.len, ey = h.y + Math.sin(a) * h.laser.len;
+  if (!on) {
+    const warn = hzWarn(h);
+    ctx.setLineDash(warn ? [8, 6] : [4, 10]); ctx.strokeStyle = col;
+    ctx.globalAlpha = warn ? (Math.floor(time * 20) % 2 ? 0.9 : 0.35) : 0.18;
+    ctx.lineWidth = warn ? 2.5 : 1.5;
+    ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.setLineDash([]); ctx.globalAlpha = 1;
+  } else {
+    glow(col, 24);
+    ctx.strokeStyle = col; ctx.lineWidth = 8; ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(ex, ey); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, 5, 0, 7); ctx.fill();
+  }
+  // emitter turret
+  glow(col, on ? 16 : 4);
+  ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(a);
+  ctx.fillStyle = '#1b1b2f'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+  ctx.fillRect(-10, -10, 22, 20); ctx.strokeRect(-10, -10, 22, 20);
+  ctx.fillStyle = on ? '#fff' : '#444'; ctx.fillRect(10, -4, 6, 8);
+  ctx.restore(); ctx.shadowBlur = 0;
 }
 
 // background machinery (Electric Factory)
