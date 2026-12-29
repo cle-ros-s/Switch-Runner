@@ -8,6 +8,8 @@ const LEVELS = [
     theme: { bg: ['#0b0221', '#1a0433'], grid: 'rgba(211,0,197,0.15)', void: 'rgba(255,42,109,0.25)' } },
   { name: 'ELECTRIC FACTORY',
     theme: { bg: ['#0a0a02', '#221c04'], grid: 'rgba(255,214,10,0.10)', void: 'rgba(255,214,10,0.25)', gears: true, sparks: true } },
+  { name: 'CYBER CITY',
+    theme: { bg: ['#040718', '#14052c'], grid: 'rgba(5,217,232,0.12)', void: 'rgba(5,217,232,0.25)', city: true } },
 ];
 
 const PHASES = [
@@ -447,5 +449,46 @@ const PHASES = [
     checkpoints: [{ x: 80, y: G }, { x: 2120, y: G }, { x: 3550, y: G }, { x: 5050, y: G }],
     orbs: [[660,520],[1340,490],[1880,490],[2500,540],[3010,490],[3290,450],[3950,540],[4795,440],[5640,540],[5990,480]],
     portal: { x: 6460, y: G - 120, requires: ['B'] },
+  },
+
+  // ================= LEVEL 3 — CYBER CITY =================
+  {
+    // doubleJump: true -> grants one mid-air jump (refreshes on landing)
+    level: 2,
+    doubleJump: true,
+    name: 'PHASE 11 — DOUBLE JUMP',
+    desc: 'Cross wide skyline gaps and scale high rooftops with a mid-air jump',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 650,  h: 200 },
+      // A: wide rooftop gap (needs double jump)
+      { x: 1050, y: G,   w: 550,  h: 200 },
+      // B: high skyscraper ledge
+      { x: 1740, y: 380, w: 360,  h: 420 },
+      // C: drop-and-recover gap
+      { x: 2480, y: 460, w: 320,  h: 340 },
+      // D: skyline ascent (wide + high)
+      { x: 3120, y: 340, w: 180,  h: 24 },
+      { x: 3580, y: 240, w: 220,  h: 24 },
+      { x: 4080, y: 380, w: 300,  h: 420 },
+      // E: final rooftop leap over a barrier
+      { x: 4720, y: 460, w: 260,  h: 340 },
+      { x: 5340, y: 400, w: 580,  h: 400 },
+    ],
+    hazards: [
+      { x: 4540, y: 340, w: 20, h: 180 },
+      { x: 5160, y: 280, w: 20, h: 180 },
+    ],
+    tutorial: [
+      { x: 0,    t: 'CYBER CITY',     s: 'Welcome to Level 3 — you now have a DOUBLE JUMP!' },
+      { x: 420,  t: 'WIDE GAP',       s: 'Jump, then press  SPACE / W / ↑  again mid-air to cross' },
+      { x: 1450, t: 'HIGH ROOFTOP',   s: 'Too tall for one jump — double jump straight up to the ledge' },
+      { x: 2050, t: 'AIR RECOVERY',   s: 'Drop off the edge and use your air jump to reach the next roof' },
+      { x: 2780, t: 'SKYLINE ASCENT', s: 'Chain double jumps across the high cyber platforms' },
+      { x: 4300, t: 'ROOFTOP FINALE', s: 'Clear the neon barriers mid-air and reach the portal' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1120, y: G }, { x: 1800, y: 380 }, { x: 2540, y: 460 }, { x: 4140, y: 380 }],
+    orbs: [[850,480],[1660,340],[2300,520],[2980,320],[3420,200],[3920,260],[4550,270],[5170,210],[5580,340]],
+    portal: { x: 5740, y: 400 - 120 },
   },
 ];

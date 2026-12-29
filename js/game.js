@@ -55,7 +55,7 @@ function loadPhase(i) {
   switches = (L.switches || []).map(s => ({ ...s, near: false }));
   hz = (L.hazards || []).map(h => ({ ...h, bx: h.x, by: h.y }));
   sws = {}; cpSw = {}; flash = 0;
-  P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, face: 1 };
+  P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, jumps: 0, face: 1 };
   cam = 0; cp = 0; step = -1; deaths = 0; time = 0; timeLeft = L.countdown || 0; trail = []; particles = [];
   $('phaseName').textContent = L.name;
   $('levelName').textContent = `LEVEL ${lvlOf(i) + 1} · ${LEVELS[lvlOf(i)].name}`;
@@ -131,12 +131,16 @@ function update(dt) {
   if (dir) { P.vx = Math.max(-MOVE, Math.min(MOVE, P.vx + dir * ACCEL * dt)); P.face = dir; }
   else { const f = FRICTION * dt; P.vx = Math.abs(P.vx) <= f ? 0 : P.vx - Math.sign(P.vx) * f; }
 
-  // jump: coyote time + input buffer + variable height
+  // jump: coyote time + input buffer + variable height + double jump
+  if (P.ground) P.jumps = L.doubleJump ? 1 : 0;
   P.coyote = P.ground ? COYOTE : P.coyote - dt;
   P.buffer = jumpPressed() ? BUFFER : P.buffer - dt;
   if (P.buffer > 0 && P.coyote > 0) {
     P.vy = -JUMP_V; P.buffer = P.coyote = 0; P.on = null;
     burst(P.x + 16, P.y + 40, '#05d9e8', 10);
+  } else if (P.buffer > 0 && P.jumps > 0) {
+    P.vy = -JUMP_V * 0.92; P.buffer = 0; P.jumps--;
+    burst(P.x + 16, P.y + 40, '#ff2a6d', 16);
   }
   if (!jumpHeld() && P.vy < 0) P.vy += GRAV * 1.6 * dt;
   P.vy = Math.min(P.vy + GRAV * dt, 1400);
@@ -345,6 +349,7 @@ function draw() {
   for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   if (!L) return;
   if (T.gears) drawGears(c);
+  if (T.city) drawCity(c);
 
   // void glow at bottom
   const vg = ctx.createLinearGradient(0, H - 120, 0, H);
@@ -482,6 +487,10 @@ function draw() {
 
   // player
   trail.forEach((t, i) => { ctx.fillStyle = `rgba(5,217,232,${i / 40})`; ctx.fillRect(t.x, t.y, P.w, P.h); });
+  if (L.doubleJump && !P.ground && P.jumps > 0) { // air-jump ready indicator
+    glow('#ff2a6d', 12); ctx.strokeStyle = '#ff2a6d'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.ellipse(P.x + P.w / 2, P.y + P.h + 6, 14, 4, 0, 0, 7); ctx.stroke(); ctx.shadowBlur = 0;
+  }
   glow('#05d9e8', 25); ctx.fillStyle = '#05d9e8'; ctx.fillRect(P.x, P.y, P.w, P.h);
   ctx.shadowBlur = 0; ctx.fillStyle = '#0b0221'; ctx.fillRect(P.x + (P.face > 0 ? 20 : 6), P.y + 10, 6, 6);
 
@@ -559,6 +568,25 @@ function drawSpinner(h) {
   ctx.beginPath(); ctx.arc(h.x, h.y, 14, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = on ? col : '#444'; ctx.beginPath(); ctx.arc(h.x, h.y, 5, 0, 7); ctx.fill();
   ctx.shadowBlur = 0;
+}
+
+// background skyline (Cyber City)
+function drawCity(c) {
+  ctx.save();
+  for (let i = 0; i < 16; i++) {
+    const bw = 70 + (i * 37) % 60, bh = 180 + (i * 97) % 280;
+    const x = ((i * 170 - c * 0.18) % 2720 + 2720) % 2720 - 150, y = H - bh;
+    ctx.fillStyle = '#090d24'; ctx.fillRect(x, y, bw, bh);
+    ctx.strokeStyle = i % 2 ? 'rgba(5,217,232,0.22)' : 'rgba(255,42,109,0.22)';
+    ctx.lineWidth = 2; ctx.strokeRect(x, y, bw, bh);
+    ctx.fillStyle = i % 2 ? 'rgba(5,217,232,0.28)' : 'rgba(255,42,109,0.28)';
+    for (let wy = y + 18; wy < H - 40; wy += 24) {
+      for (let wx = x + 12; wx < x + bw - 16; wx += 20) {
+        if ((i + wx + wy) % 3 !== 0) ctx.fillRect(wx, wy, 8, 10);
+      }
+    }
+  }
+  ctx.restore();
 }
 
 function drawGears(c) {
