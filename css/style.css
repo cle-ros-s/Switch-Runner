@@ -20,6 +20,22 @@ canvas { width: 100%; height: 100%; display: block; }
 }
 .lvl { color: #ff6ef7; font-weight: bold; font-size: clamp(12px, 1.6vw, 20px); text-shadow: 0 0 10px #d300c5; }
 .phase { color: #05d9e8; font-size: clamp(10px, 1.2vw, 16px); margin-top: 4px; text-shadow: 0 0 8px #05d9e8; }
+.hud-center { text-align: center; }
+#timer {
+  font-family: 'Consolas', 'Courier New', monospace; font-weight: bold;
+  font-size: clamp(18px, 2.4vw, 32px); letter-spacing: 2px;
+  color: #fff; text-shadow: 0 0 14px #05d9e8;
+}
+#timer.warn { color: #ff2a6d; text-shadow: 0 0 18px #ff2a6d; }
+#bestTime {
+  font-family: 'Consolas', 'Courier New', monospace;
+  font-size: clamp(10px, 1vw, 13px); color: #9ef6ff; opacity: 0.8; margin-top: 2px;
+}
+.total-time {
+  font-family: 'Consolas', 'Courier New', monospace;
+  color: #f9f871; font-size: clamp(11px, 1.2vw, 15px);
+  text-shadow: 0 0 8px #f9f871; margin-top: -10px;
+}
 .hud-right { text-align: right; }
 #stats { color: #f9f871; font-size: clamp(10px, 1.2vw, 16px); text-shadow: 0 0 8px #f9f871; }
 .bar { width: clamp(120px, 22vw, 300px); height: 6px; background: #222; margin: 8px 0 0 auto; }

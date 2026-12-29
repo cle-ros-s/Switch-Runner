@@ -67,6 +67,8 @@ function loadPhase(i) {
   cam = 0; cp = 0; step = -1; deaths = 0; time = 0; timeLeft = L.countdown || 0; trail = []; particles = [];
   $('phaseName').textContent = L.name;
   $('levelName').textContent = `LEVEL ${lvlOf(i) + 1} · ${LEVELS[lvlOf(i)].name}`;
+  const best = JSON.parse(localStorage.getItem('sr_best') || '{}');
+  $('bestTime').textContent = best[i] ? `BEST ${fmtTime(best[i])}` : '';
   show('menu', false); show('complete', false); show('hud', true);
   mode = 'play';
 }
@@ -351,13 +353,20 @@ function showPrompt() {
   el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; // restart pop anim
 }
 
+function fmtTime(t) {
+  const m = Math.floor(t / 60), s = Math.floor(t % 60), cs = Math.floor((t % 1) * 100);
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+}
+
 function updateHUD() {
   const got = orbs.filter(o => o.got).length;
-  const clk = L.countdown ? `ESCAPE ${timeLeft.toFixed(1)}s` : `TIME ${time.toFixed(1)}s`;
   const gravStr = L.gravityFlip ? `GRAV ${P.grav > 0 ? '↓' : '↑'}   ` : '';
   const bstStr = P.boost > 0 ? `BOOST ${P.boost.toFixed(1)}s   ` : '';
-  $('stats').textContent = bstStr + gravStr + switchHUD() + `ORBS ${got}/${orbs.length}   FALLS ${deaths}   ${clk}`;
+  $('stats').textContent = bstStr + gravStr + switchHUD() + `ORBS ${got}/${orbs.length}   FALLS ${deaths}`;
   $('progress').style.width = Math.min(100, P.x / portal.x * 100) + '%';
+  const tEl = $('timer');
+  tEl.textContent = L.countdown ? fmtTime(timeLeft) : fmtTime(time);
+  tEl.classList.toggle('warn', !!(L.countdown && timeLeft < 10));
 }
 
 function switchHUD() {
@@ -371,13 +380,15 @@ function finish() {
   burst(portal.x + 35, portal.y + 60, '#d300c5', 80);
   const got = orbs.filter(o => o.got).length;
   const best = JSON.parse(localStorage.getItem('sr_best') || '{}');
-  const isBest = !best[phaseIdx] || time < best[phaseIdx];
+  const prev = best[phaseIdx];
+  const isBest = !prev || time < prev;
   if (isBest) { best[phaseIdx] = time; localStorage.setItem('sr_best', JSON.stringify(best)); }
   localStorage.setItem('sr_unlocked', Math.max(+localStorage.getItem('sr_unlocked') || 0, phaseIdx + 1));
   const last = phaseIdx === PHASES.length - 1 || lvlOf(phaseIdx + 1) !== lvlOf(phaseIdx);
   $('completeTitle').textContent = phaseIdx === PHASES.length - 1 ? 'SWITCH RUNNER COMPLETE!' : last ? `LEVEL ${lvlOf(phaseIdx) + 1} COMPLETE!` : `PHASE ${phaseIdx + 1} COMPLETE`;
-  const extra = L.countdown ? ` (${timeLeft.toFixed(2)}s left)` : '';
-  $('completeStats').textContent = `Time ${time.toFixed(2)}s${extra}${isBest ? ' (NEW BEST!)' : ''}  ·  Orbs ${got}/${orbs.length}  ·  Falls ${deaths}`;
+  const extra = L.countdown ? ` (${fmtTime(timeLeft)} left)` : '';
+  const delta = prev ? (isBest ? ` (-${(prev - time).toFixed(2)}s NEW BEST!)` : ` (+${(time - prev).toFixed(2)}s)`) : ' (FIRST CLEAR!)';
+  $('completeStats').textContent = `Time ${fmtTime(time)}${extra}${delta}  ·  Orbs ${got}/${orbs.length}  ·  Falls ${deaths}`;
   show('btnNext', phaseIdx < PHASES.length - 1);
   show('prompt', false); show('complete', true);
 }
@@ -398,6 +409,9 @@ function toMenu() {
   show('hud', false); show('prompt', false); show('complete', false); show('menu', true);
   const best = JSON.parse(localStorage.getItem('sr_best') || '{}');
   const unlocked = +localStorage.getItem('sr_unlocked') || 0;
+  const doneCount = Object.keys(best).length;
+  const sumTime = Object.values(best).reduce((a, b) => a + b, 0);
+  $('totalTime').textContent = doneCount ? `CLEARED ${doneCount}/${PHASES.length}  ·  TOTAL BEST ${fmtTime(sumTime)}` : '';
   const list = $('phaseList'); list.innerHTML = '';
   let lastLvl = -1;
   PHASES.forEach((ph, i) => {
