@@ -144,4 +144,48 @@ const PHASES = [
     orbs: [[840,480],[1100,460],[1360,460],[2310,480],[2560,420],[2810,360],[3360,340],[3850,460],[4600,540]],
     portal: { x: 4750, y: G - 120 },
   },
+  {
+    // ch: 'R' | 'Y' | 'B' -> each colour has its own independent switch state
+    // portal.requires     -> portal stays locked until those channels are ON
+    name: 'PHASE 5 — MULTIPLE SWITCHES',
+    desc: 'Red, yellow and blue switches unlock the exit portal',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 700, h: 200 },
+      // red bridge
+      { x: 850,  y: 560, w: 140, h: 24, solid: 'on', ch: 'R' },
+      { x: 1130, y: 520, w: 140, h: 24, solid: 'on', ch: 'R' },
+      { x: 1420, y: G,   w: 500, h: 200 },
+      { x: 1800, y: 300, w: 40,  h: 300, solid: 'off', ch: 'Y' },   // yellow door
+      // yellow stairs up to the blue switch
+      { x: 2070, y: 520, w: 120, h: 24, solid: 'on', ch: 'Y' },
+      { x: 2320, y: 440, w: 120, h: 24, solid: 'on', ch: 'Y' },
+      { x: 2570, y: 360, w: 200, h: 24 },
+      // blue path down
+      { x: 2920, y: 420, w: 120, h: 24, solid: 'on', ch: 'B' },
+      { x: 3170, y: 500, w: 120, h: 24, solid: 'on', ch: 'B' },
+      { x: 3420, y: G,   w: 400, h: 200 },
+      // red-OFF path: turn red off to cross, then back on at the console
+      { x: 3970, y: 560, w: 120, h: 24, solid: 'off', ch: 'R' },
+      { x: 4240, y: 520, w: 120, h: 24, solid: 'off', ch: 'R' },
+      { x: 4510, y: G,   w: 650, h: 200 },
+    ],
+    switches: [
+      { x: 350,  y: G,   ch: 'R' },
+      { x: 1550, y: G,   ch: 'Y' },
+      { x: 2670, y: 360, ch: 'B' },
+      { x: 3620, y: G,   ch: 'R' },
+      { x: 4680, y: G,   ch: 'R' },   // console switch by the portal
+    ],
+    tutorial: [
+      { x: 0,    t: 'COLOUR SWITCHES', s: 'Each colour has its own switch — red controls red platforms' },
+      { x: 1420, t: 'YELLOW DOOR',     s: 'Find the yellow switch to open the door and raise the stairs' },
+      { x: 2500, t: 'BLUE SWITCH',     s: 'Activate blue to build the path down' },
+      { x: 3420, t: 'THINK AHEAD',     s: 'Hollow red platforms need RED OFF — flip it, cross, then turn it back on' },
+      { x: 4510, t: 'EXIT PORTAL',     s: 'The portal opens only when RED, YELLOW and BLUE are all ON' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1450, y: G }, { x: 2600, y: 360 }, { x: 3450, y: G }, { x: 4550, y: G }],
+    orbs: [[920,500],[1200,460],[2130,460],[2380,380],[2980,360],[3230,440],[4030,500],[4300,460]],
+    portal: { x: 4950, y: G - 120, requires: ['R', 'Y', 'B'] },
+  },
 ];

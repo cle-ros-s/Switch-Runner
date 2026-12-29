@@ -22,8 +22,14 @@ const GRAV = 2200, MOVE = 420, ACCEL = 3200, FRICTION = 2800, JUMP_V = 820, COYO
 // ---------- State ----------
 let L, phaseIdx = 0, mode = 'menu';
 let P, plats, orbs, cam, cp, step, deaths, time, trail, particles, portal;
-let sw = false, cpSw = false, switches = [], flash = 0;
-const solidNow = p => (!p.solid || (p.solid === 'on') === sw) && !(p.gone > 0) && blinkOn(p);
+// Switch channels: each switch/platform may have ch: 'R' | 'Y' | 'B' (default channel 0)
+const CH = { R: '#ff3b3b', Y: '#ffd60a', B: '#3a86ff' };
+const CH_NAME = { R: 'RED', Y: 'YELLOW', B: 'BLUE' };
+let sws = {}, cpSw = {}, switches = [], flash = 0, flashCol = '#fff';
+const chOn = ch => !!sws[ch || 0];
+const chCol = (ch, on) => CH[ch] || (on ? '#ff2a6d' : '#39ff14');
+const portalLocked = () => !!L.portal.requires && !L.portal.requires.every(c => sws[c]);
+const solidNow = p => (!p.solid || (p.solid === 'on') === chOn(p.ch)) && !(p.gone > 0) && blinkOn(p);
 const blinkOn = p => !p.blink || (time + p.blink.offset) % (p.blink.on + p.blink.off) < p.blink.on;
 const CRUMBLE_TIME = 0.5, CRUMBLE_RESPAWN = 2.5;
 const useKey = () => pressed.KeyE || pressed.KeyS || pressed.ArrowDown;
@@ -34,7 +40,7 @@ function loadPhase(i) {
   orbs = L.orbs.map(([x, y]) => ({ x, y, got: false }));
   portal = { x: L.portal.x, y: L.portal.y, w: 70, h: 120 };
   switches = (L.switches || []).map(s => ({ ...s, near: false }));
-  sw = cpSw = false; flash = 0;
+  sws = {}; cpSw = {}; flash = 0;
   P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, face: 1 };
   cam = 0; cp = 0; step = -1; deaths = 0; time = 0; trail = []; particles = [];
   $('phaseName').textContent = L.name;
@@ -49,7 +55,7 @@ function respawn() {
   burst(P.x + 16, P.y + 20, '#ff2a6d', 30);
   const c = L.checkpoints[cp];
   P.x = c.x; P.y = c.y - P.h - 20; P.vx = P.vy = 0; P.on = null;
-  sw = cpSw;
+  sws = { ...cpSw };
   for (const p of plats) { p.ct = null; p.gone = 0; }
 }
 
@@ -120,7 +126,7 @@ function update(dt) {
 
   // checkpoints
   L.checkpoints.forEach((c, i) => {
-    if (i > cp && P.x >= c.x && P.ground) { cp = i; cpSw = sw; burst(c.x, c.y - 40, '#39ff14', 20); }
+    if (i > cp && P.x >= c.x && P.ground) { cp = i; cpSw = { ...sws }; burst(c.x, c.y - 40, '#39ff14', 20); }
   });
   // switches
   for (const s of switches) {
@@ -135,7 +141,7 @@ function update(dt) {
   // orbs
   for (const o of orbs) if (!o.got && Math.hypot(P.x + 16 - o.x, P.y + 20 - o.y) < 32) { o.got = true; burst(o.x, o.y, '#f9f871', 15); }
   // portal
-  if (P.x + P.w > portal.x && P.x < portal.x + portal.w && P.y + P.h > portal.y) finish();
+  if (P.x + P.w > portal.x && P.x < portal.x + portal.w && P.y + P.h > portal.y && !portalLocked()) finish();
 
   // fx + camera
   trail.push({ x: P.x, y: P.y }); if (trail.length > 10) trail.shift();
@@ -147,8 +153,10 @@ function update(dt) {
 }
 
 function toggleSwitch(s) {
-  sw = !sw; flash = 1;
-  burst(s.x, s.y - 20, sw ? '#ff2a6d' : '#39ff14', 30);
+  const k = s.ch || 0;
+  sws[k] = !sws[k]; flash = 1; flashCol = chCol(s.ch, sws[k]);
+  burst(s.x, s.y - 20, flashCol, 30);
+  if (L.portal.requires && !portalLocked()) burst(portal.x + 35, portal.y + 60, '#d300c5', 50);
   // never trap the player inside a platform that just became solid
   for (const p of plats) {
     if (solidNow(p) && p.solid && P.x < p.x + p.w && P.x + P.w > p.x && P.y < p.y + p.h && P.y + P.h > p.y) {
@@ -168,8 +176,14 @@ function showPrompt() {
 
 function updateHUD() {
   const got = orbs.filter(o => o.got).length;
-  $('stats').textContent = (switches.length ? `SWITCH ${sw ? 'ON' : 'OFF'}   ` : '') + `ORBS ${got}/${orbs.length}   FALLS ${deaths}   TIME ${time.toFixed(1)}s`;
+  $('stats').textContent = switchHUD() + `ORBS ${got}/${orbs.length}   FALLS ${deaths}   TIME ${time.toFixed(1)}s`;
   $('progress').style.width = Math.min(100, P.x / portal.x * 100) + '%';
+}
+
+function switchHUD() {
+  if (!switches.length) return '';
+  const chs = [...new Set(switches.map(s => s.ch || 0))];
+  return chs.map(c => `${CH_NAME[c] ? CH_NAME[c] + ' ' : 'SWITCH '}${chOn(c) ? 'ON' : 'OFF'}`).join('  ') + '   ';
 }
 
 function finish() {
@@ -180,7 +194,7 @@ function finish() {
   const isBest = !best[phaseIdx] || time < best[phaseIdx];
   if (isBest) { best[phaseIdx] = time; localStorage.setItem('sr_best', JSON.stringify(best)); }
   localStorage.setItem('sr_unlocked', Math.max(+localStorage.getItem('sr_unlocked') || 0, phaseIdx + 1));
-  $('completeTitle').textContent = `PHASE ${phaseIdx + 1} COMPLETE`;
+  $('completeTitle').textContent = phaseIdx === PHASES.length - 1 ? 'LEVEL 1 COMPLETE!' : `PHASE ${phaseIdx + 1} COMPLETE`;
   $('completeStats').textContent = `Time ${time.toFixed(2)}s${isBest ? ' (NEW BEST!)' : ''}  ·  Orbs ${got}/${orbs.length}  ·  Falls ${deaths}`;
   show('btnNext', phaseIdx < PHASES.length - 1);
   show('prompt', false); show('complete', true);
@@ -239,12 +253,13 @@ function draw() {
     let col = p.solid === 'on' ? '#ff2a6d' : p.solid === 'off' ? '#39ff14' : p.move ? '#f9a825' : '#05d9e8';
     if (p.crumble) col = '#c8d6ff';
     if (p.blink) col = '#b967ff';
+    if (p.ch && CH[p.ch]) col = CH[p.ch];
     if (!solidNow(p)) { // ghost outline
       ctx.setLineDash([8, 8]); ctx.strokeStyle = col; ctx.globalAlpha = 0.3; ctx.lineWidth = 2;
       ctx.strokeRect(p.x, p.y, p.w, p.h); ctx.setLineDash([]); ctx.globalAlpha = 1;
       continue;
     }
-    ctx.fillStyle = p.solid ? (p.solid === 'on' ? '#3a0820' : '#0a2a0a') : '#120530';
+    ctx.fillStyle = p.ch && CH[p.ch] ? CH[p.ch] + '33' : p.solid ? (p.solid === 'on' ? '#3a0820' : '#0a2a0a') : '#120530';
     ctx.save();
     if (p.ct != null) ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 3); // shake
     if (p.blink) { // flicker during the last 0.5s before vanishing
@@ -278,10 +293,11 @@ function draw() {
 
   // switches
   for (const s of switches) {
-    const col = sw ? '#ff2a6d' : '#39ff14';
+    const on = chOn(s.ch), col = chCol(s.ch, on);
     ctx.fillStyle = '#222'; ctx.fillRect(s.x - 20, s.y - 10, 40, 10);
-    glow(col, 20); ctx.fillStyle = col;
-    ctx.save(); ctx.translate(s.x, s.y - 10); ctx.rotate(sw ? 0.5 : -0.5);
+    if (CH[s.ch]) { ctx.fillStyle = on ? col : '#444'; ctx.fillRect(s.x - 16, s.y - 6, 32, 3); } // status light
+    glow(col, on || !CH[s.ch] ? 20 : 4); ctx.fillStyle = col;
+    ctx.save(); ctx.translate(s.x, s.y - 10); ctx.rotate(on ? 0.5 : -0.5);
     ctx.fillRect(-3, -28, 6, 28); ctx.beginPath(); ctx.arc(0, -30, 7, 0, 7); ctx.fill(); ctx.restore();
     ctx.shadowBlur = 0;
     if (s.near) {
@@ -297,9 +313,27 @@ function draw() {
   }
 
   // portal
-  glow('#d300c5', 40); ctx.strokeStyle = '#d300c5'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.ellipse(portal.x + 35, portal.y + 60, 30 + Math.sin(time * 5) * 4, 60, 0, 0, 7); ctx.stroke();
-  ctx.fillStyle = 'rgba(211,0,197,0.25)'; ctx.fill(); ctx.shadowBlur = 0;
+  const locked = portalLocked(), pc = locked ? '#555' : '#d300c5';
+  glow(pc, locked ? 5 : 40); ctx.strokeStyle = pc; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(portal.x + 35, portal.y + 60, 30 + (locked ? 0 : Math.sin(time * 5) * 4), 60, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = locked ? 'rgba(80,80,80,0.25)' : 'rgba(211,0,197,0.25)'; ctx.fill(); ctx.shadowBlur = 0;
+  if (L.portal.requires) { // lock indicator lights above the portal
+    const req = L.portal.requires;
+    req.forEach((c, i) => {
+      const x = portal.x + 35 + (i - (req.length - 1) / 2) * 26, on = !!sws[c];
+      glow(CH[c], on ? 18 : 0); ctx.fillStyle = on ? CH[c] : '#333';
+      ctx.beginPath(); ctx.arc(x, portal.y - 20, 8, 0, 7); ctx.fill();
+    });
+    ctx.shadowBlur = 0;
+    if (locked) {
+      ctx.strokeStyle = '#777'; ctx.lineWidth = 3;
+      for (let i = 0; i < 4; i++) { const x = portal.x + 12 + i * 15; ctx.beginPath(); ctx.moveTo(x, portal.y + 5); ctx.lineTo(x, portal.y + 115); ctx.stroke(); }
+      if (Math.abs(P.x - portal.x) < 250) {
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 14px Segoe UI'; ctx.textAlign = 'center';
+        ctx.fillText('LOCKED — ALL SWITCHES ON', portal.x + 35, portal.y - 40);
+      }
+    }
+  }
 
   // player
   trail.forEach((t, i) => { ctx.fillStyle = `rgba(5,217,232,${i / 40})`; ctx.fillRect(t.x, t.y, P.w, P.h); });
@@ -311,7 +345,7 @@ function draw() {
   ctx.globalAlpha = 1;
   ctx.restore();
 
-  if (flash > 0) { ctx.fillStyle = sw ? `rgba(255,42,109,${flash * 0.2})` : `rgba(57,255,20,${flash * 0.2})`; ctx.fillRect(0, 0, W, H); }
+  if (flash > 0) { ctx.globalAlpha = flash * 0.2; ctx.fillStyle = flashCol; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
 }
 
 // ---------- Loop ----------
