@@ -23,7 +23,9 @@ const GRAV = 2200, MOVE = 420, ACCEL = 3200, FRICTION = 2800, JUMP_V = 820, COYO
 let L, phaseIdx = 0, mode = 'menu';
 let P, plats, orbs, cam, cp, step, deaths, time, trail, particles, portal;
 let sw = false, cpSw = false, switches = [], flash = 0;
-const solidNow = p => !p.solid || (p.solid === 'on') === sw;
+const solidNow = p => (!p.solid || (p.solid === 'on') === sw) && !(p.gone > 0) && blinkOn(p);
+const blinkOn = p => !p.blink || (time + p.blink.offset) % (p.blink.on + p.blink.off) < p.blink.on;
+const CRUMBLE_TIME = 0.5, CRUMBLE_RESPAWN = 2.5;
 const useKey = () => pressed.KeyE || pressed.KeyS || pressed.ArrowDown;
 
 function loadPhase(i) {
@@ -48,6 +50,7 @@ function respawn() {
   const c = L.checkpoints[cp];
   P.x = c.x; P.y = c.y - P.h - 20; P.vx = P.vy = 0; P.on = null;
   sw = cpSw;
+  for (const p of plats) { p.ct = null; p.gone = 0; }
 }
 
 function burst(x, y, col, n) {
@@ -103,6 +106,16 @@ function update(dt) {
   P.y += P.vy * dt + 1; collide('y'); // +1 keeps contact with descending platforms
   if (!P.ground) P.y -= 1;
   if (P.x < 0) P.x = 0;
+  // crumbling platforms
+  for (const p of plats) {
+    if (!p.crumble) continue;
+    if (P.on === p && p.ct == null && !(p.gone > 0)) p.ct = CRUMBLE_TIME;
+    if (p.ct != null && (p.ct -= dt) <= 0) {
+      p.ct = null; p.gone = CRUMBLE_RESPAWN;
+      burst(p.x + p.w / 2, p.y + 12, '#c8d6ff', 25);
+    }
+    if (p.gone > 0) p.gone -= dt;
+  }
   if (P.y > H + 100) respawn();
 
   // checkpoints
@@ -223,19 +236,34 @@ function draw() {
 
   // platforms
   for (const p of plats) {
-    const col = p.solid === 'on' ? '#ff2a6d' : p.solid === 'off' ? '#39ff14' : p.move ? '#f9a825' : '#05d9e8';
+    let col = p.solid === 'on' ? '#ff2a6d' : p.solid === 'off' ? '#39ff14' : p.move ? '#f9a825' : '#05d9e8';
+    if (p.crumble) col = '#c8d6ff';
+    if (p.blink) col = '#b967ff';
     if (!solidNow(p)) { // ghost outline
       ctx.setLineDash([8, 8]); ctx.strokeStyle = col; ctx.globalAlpha = 0.3; ctx.lineWidth = 2;
       ctx.strokeRect(p.x, p.y, p.w, p.h); ctx.setLineDash([]); ctx.globalAlpha = 1;
       continue;
     }
-    ctx.fillStyle = p.solid ? (p.solid === 'on' ? '#3a0820' : '#0a2a0a') : '#120530'; ctx.fillRect(p.x, p.y, p.w, p.h);
+    ctx.fillStyle = p.solid ? (p.solid === 'on' ? '#3a0820' : '#0a2a0a') : '#120530';
+    ctx.save();
+    if (p.ct != null) ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 3); // shake
+    if (p.blink) { // flicker during the last 0.5s before vanishing
+      const t = (time + p.blink.offset) % (p.blink.on + p.blink.off);
+      if (p.blink.on - t < 0.5 && Math.floor(time * 16) % 2) ctx.globalAlpha = 0.35;
+    }
+    ctx.fillRect(p.x, p.y, p.w, p.h);
     glow(col, 18); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.strokeRect(p.x, p.y, p.w, p.h);
     if (p.move) { // movement rail
       ctx.shadowBlur = 0; ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(249,168,37,0.35)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(p.bx + p.w / 2, p.by + 12); ctx.lineTo(p.bx + p.move.dx + p.w / 2, p.by + p.move.dy + 12); ctx.stroke();
       ctx.setLineDash([]);
     }
+    if (p.crumble) { // cracks
+      ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(200,214,255,0.5)'; ctx.lineWidth = 1; ctx.beginPath();
+      for (let i = 1; i < 4; i++) { const cx = p.x + p.w * i / 4; ctx.moveTo(cx, p.y); ctx.lineTo(cx + (i % 2 ? 6 : -6), p.y + p.h); }
+      ctx.stroke();
+    }
+    ctx.restore();
     ctx.shadowBlur = 0;
   }
 

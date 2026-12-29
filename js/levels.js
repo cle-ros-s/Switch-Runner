@@ -107,4 +107,41 @@ const PHASES = [
     orbs: [[300,540],[1120,480],[1400,440],[2310,450],[2860,330],[3370,470],[4100,540]],
     portal: { x: 4200, y: G - 120 },
   },
+  {
+    // crumble: true            -> breaks 0.5s after you land, returns after 2.5s
+    // blink: { on, off, offset } -> appears/vanishes on a timer (seconds)
+    name: 'PHASE 4 — DISAPPEARING PLATFORMS',
+    desc: 'Crumbling and blinking platforms',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 500, h: 200 },
+      // crumbling run
+      { x: 650,  y: 560, w: 120, h: 24, crumble: true },
+      { x: 910,  y: 540, w: 120, h: 24, crumble: true },
+      { x: 1170, y: 520, w: 120, h: 24, crumble: true },
+      { x: 1430, y: 560, w: 120, h: 24, crumble: true },
+      { x: 1700, y: G,   w: 400, h: 200 },
+      // blinking wave (same cycle, staggered)
+      { x: 2250, y: 540, w: 120, h: 24, blink: { on: 2, off: 1.2, offset: 0 } },
+      { x: 2500, y: 480, w: 120, h: 24, blink: { on: 2, off: 1.2, offset: 1.0 } },
+      { x: 2750, y: 420, w: 120, h: 24, blink: { on: 2, off: 1.2, offset: 2.0 } },
+      { x: 3000, y: 460, w: 160, h: 24 },
+      // mixed gauntlet
+      { x: 3310, y: 400, w: 100, h: 24, crumble: true },
+      { x: 3560, y: 460, w: 100, h: 24, blink: { on: 1.6, off: 1, offset: 0.5 } },
+      { x: 3800, y: 520, w: 100, h: 24, crumble: true },
+      { x: 4050, y: 560, w: 100, h: 24, crumble: true },
+      { x: 4300, y: G,   w: 600, h: 200 },
+    ],
+    tutorial: [
+      { x: 0,    t: 'CRUMBLING',    s: 'Cracked platforms break shortly after you land — keep moving!' },
+      { x: 1600, t: 'BLINKING',     s: 'Purple platforms switch on and off — they flicker before vanishing' },
+      { x: 2150, t: 'TIMING',       s: 'Watch the rhythm and jump when the next one appears' },
+      { x: 3100, t: 'GAUNTLET',     s: 'Crumble + blink together — don\'t stop' },
+      { x: 4350, t: 'EXIT PORTAL',  s: 'Well done — step into the portal' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1750, y: G }, { x: 3020, y: 460 }, { x: 4350, y: G }],
+    orbs: [[840,480],[1100,460],[1360,460],[2310,480],[2560,420],[2810,360],[3360,340],[3850,460],[4600,540]],
+    portal: { x: 4750, y: G - 120 },
+  },
 ];
