@@ -21,7 +21,7 @@ const GRAV = 2200, MOVE = 420, ACCEL = 3200, FRICTION = 2800, JUMP_V = 820, COYO
 
 // ---------- State ----------
 let L, phaseIdx = 0, mode = 'menu';
-let P, plats, orbs, cam, cp, step, deaths, time, trail, particles, portal, hz = [];
+let P, plats, orbs, cam, cp, step, deaths, time, timeLeft, trail, particles, portal, hz = [];
 // Electric barriers: active unless pulsing-off or power cut by a switch channel
 // ch: barrier is ON while channel OFF;  inv: true flips it (ON while channel ON)
 const hzActive = h => {
@@ -56,7 +56,7 @@ function loadPhase(i) {
   hz = (L.hazards || []).map(h => ({ ...h, bx: h.x, by: h.y }));
   sws = {}; cpSw = {}; flash = 0;
   P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, face: 1 };
-  cam = 0; cp = 0; step = -1; deaths = 0; time = 0; trail = []; particles = [];
+  cam = 0; cp = 0; step = -1; deaths = 0; time = 0; timeLeft = L.countdown || 0; trail = []; particles = [];
   $('phaseName').textContent = L.name;
   $('levelName').textContent = `LEVEL ${lvlOf(i) + 1} · ${LEVELS[lvlOf(i)].name}`;
   show('menu', false); show('complete', false); show('hud', true);
@@ -100,6 +100,10 @@ function update(dt) {
   if (mode !== 'play') return;
   if (pressed.Escape) return toMenu();
   time += dt;
+  if (L.countdown) {
+    timeLeft = Math.max(0, timeLeft - dt);
+    if (timeLeft <= 0) return timeUp();
+  }
 
   // moving platforms (and carry the rider)
   for (const p of plats) {
@@ -254,7 +258,8 @@ function showPrompt() {
 
 function updateHUD() {
   const got = orbs.filter(o => o.got).length;
-  $('stats').textContent = switchHUD() + `ORBS ${got}/${orbs.length}   FALLS ${deaths}   TIME ${time.toFixed(1)}s`;
+  const clk = L.countdown ? `ESCAPE ${timeLeft.toFixed(1)}s` : `TIME ${time.toFixed(1)}s`;
+  $('stats').textContent = switchHUD() + `ORBS ${got}/${orbs.length}   FALLS ${deaths}   ${clk}`;
   $('progress').style.width = Math.min(100, P.x / portal.x * 100) + '%';
 }
 
@@ -274,8 +279,19 @@ function finish() {
   localStorage.setItem('sr_unlocked', Math.max(+localStorage.getItem('sr_unlocked') || 0, phaseIdx + 1));
   const last = phaseIdx === PHASES.length - 1 || lvlOf(phaseIdx + 1) !== lvlOf(phaseIdx);
   $('completeTitle').textContent = last ? `LEVEL ${lvlOf(phaseIdx) + 1} COMPLETE!` : `PHASE ${phaseIdx + 1} COMPLETE`;
-  $('completeStats').textContent = `Time ${time.toFixed(2)}s${isBest ? ' (NEW BEST!)' : ''}  ·  Orbs ${got}/${orbs.length}  ·  Falls ${deaths}`;
+  const extra = L.countdown ? ` (${timeLeft.toFixed(2)}s left)` : '';
+  $('completeStats').textContent = `Time ${time.toFixed(2)}s${extra}${isBest ? ' (NEW BEST!)' : ''}  ·  Orbs ${got}/${orbs.length}  ·  Falls ${deaths}`;
   show('btnNext', phaseIdx < PHASES.length - 1);
+  show('prompt', false); show('complete', true);
+}
+
+function timeUp() {
+  mode = 'failed';
+  flash = 1; flashCol = '#ff2a6d';
+  burst(P.x + 16, P.y + 20, '#ff2a6d', 60);
+  $('completeTitle').textContent = 'MELTDOWN — TIME UP!';
+  $('completeStats').textContent = `Reached ${Math.round(P.x / portal.x * 100)}%  ·  Falls ${deaths}  ·  Press ENTER or R to retry`;
+  show('btnNext', false);
   show('prompt', false); show('complete', true);
 }
 
@@ -309,7 +325,7 @@ $('btnRetry').onclick = () => loadPhase(phaseIdx);
 $('btnMenu').onclick = toMenu;
 addEventListener('keydown', e => {
   if (mode === 'done' && e.code === 'Enter') loadPhase(phaseIdx < PHASES.length - 1 ? phaseIdx + 1 : phaseIdx);
-  if (mode === 'done' && e.code === 'KeyR') loadPhase(phaseIdx);
+  if ((mode === 'done' || mode === 'failed') && (e.code === 'KeyR' || (mode === 'failed' && e.code === 'Enter'))) loadPhase(phaseIdx);
 });
 
 // ---------- Render ----------
@@ -340,7 +356,9 @@ function draw() {
     ctx.stroke(); ctx.shadowBlur = 0;
   }
 
-  ctx.save(); ctx.translate(-c, 0);
+  ctx.save();
+  if (L.countdown && timeLeft < 5 && mode === 'play') ctx.translate((Math.random() - 0.5) * 6, (Math.random() - 0.5) * 4);
+  ctx.translate(-c, 0);
 
   // platforms
   for (const p of plats) {
@@ -473,6 +491,12 @@ function draw() {
   ctx.restore();
 
   if (flash > 0) { ctx.globalAlpha = flash * 0.2; ctx.fillStyle = flashCol; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+  // meltdown alarm vignette when countdown < 10s
+  if (L && L.countdown && timeLeft < 10 && mode === 'play') {
+    const pulse = (Math.sin(time * (timeLeft < 5 ? 14 : 7)) + 1) / 2;
+    ctx.strokeStyle = `rgba(255,42,109,${0.2 + pulse * 0.45})`;
+    ctx.lineWidth = 18; ctx.strokeRect(0, 0, W, H);
+  }
 }
 
 function drawBarrier(h) {

@@ -397,4 +397,55 @@ const PHASES = [
     orbs: [[650,540],[1180,540],[1500,540],[1975,480],[2295,420],[2615,480],[3700,480],[3990,440],[4280,480],[5250,470],[5780,540]],
     portal: { x: 5950, y: G - 120 },
   },
+  {
+    // countdown: seconds to reach the portal before factory meltdown
+    level: 1,
+    countdown: 45,
+    name: 'PHASE 10 — COUNTDOWN ESCAPE',
+    desc: '45 seconds to escape the Electric Factory before meltdown',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 420,  h: 200 },
+      { x: 420,  y: G,   w: 500,  h: 200, conveyor: 220 },               // boost sprint
+      { x: 920,  y: G,   w: 220,  h: 200 },
+      // B: crumbling rush under a rotor
+      { x: 1280, y: 550, w: 120,  h: 24, crumble: true },
+      { x: 1550, y: 510, w: 120,  h: 24, crumble: true },
+      { x: 1820, y: 550, w: 120,  h: 24, crumble: true },
+      { x: 2080, y: G,   w: 720,  h: 200 },
+      // C: timed red bridge
+      { x: 2940, y: 550, w: 140,  h: 24, solid: 'on', ch: 'R' },
+      { x: 3220, y: 510, w: 140,  h: 24, solid: 'on', ch: 'R' },
+      { x: 3500, y: G,   w: 620,  h: 200 },
+      // D: moving lift + turbine crossing
+      { x: 4240, y: 540, w: 130,  h: 24, move: { dx: 260, dy: 0, speed: 1.4 } },
+      { x: 4720, y: 500, w: 150,  h: 24 },
+      { x: 5000, y: G,   w: 480,  h: 200 },
+      // E: final boost & crumbling dash to the portal
+      { x: 5480, y: G,   w: 320,  h: 200, conveyor: 220 },
+      { x: 5930, y: 540, w: 120,  h: 24, crumble: true },
+      { x: 6180, y: G,   w: 480,  h: 200 },
+    ],
+    hazards: [
+      { x: 760,  y: G - 45,  w: 20, h: 45 },
+      { x: 1610, y: 370, spin: { r: 125, speed: 1.5, arms: 2 } },
+      { x: 2680, y: G - 320, w: 24, h: 320, ch: 'R' },
+      { x: 3820, y: G - 220, w: 20, h: 220, pulse: { on: 1.2, off: 1.6, offset: 0 } },
+      { x: 4650, y: 410, spin: { r: 115, speed: -1.3, arms: 4 } },
+    ],
+    switches: [
+      { x: 2300, y: G, ch: 'R', timer: 6 },
+      { x: 5220, y: G, ch: 'B' },
+    ],
+    tutorial: [
+      { x: 0,    t: 'MELTDOWN — 45s!', s: 'The factory is overloading — reach the exit before time runs out!' },
+      { x: 1150, t: 'KEEP MOVING',     s: 'Crumbling platforms under a rotor — don\'t hesitate' },
+      { x: 2150, t: 'SECURITY GATE',   s: 'Hit the 6s RED switch to drop the barrier and raise the bridge' },
+      { x: 3550, t: 'ALMOST OUT',      s: 'Pass the pulsing wall, ride the mover, dodge the turbine' },
+      { x: 5050, t: 'UNLOCK THE EXIT', s: 'Flip BLUE to power the portal — then sprint for it!' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 2120, y: G }, { x: 3550, y: G }, { x: 5050, y: G }],
+    orbs: [[660,520],[1340,490],[1880,490],[2500,540],[3010,490],[3290,450],[3950,540],[4795,440],[5640,540],[5990,480]],
+    portal: { x: 6460, y: G - 120, requires: ['B'] },
+  },
 ];
