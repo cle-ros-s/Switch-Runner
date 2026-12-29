@@ -51,7 +51,7 @@ let cpGrav = 1;
 
 function loadPhase(i) {
   phaseIdx = i; L = PHASES[i];
-  plats = L.platforms.map(p => ({ ...p, bx: p.x, by: p.y, dx: 0, dy: 0, rt: 0, active: false }));
+  plats = L.platforms.map(p => ({ ...p, bx: p.x, by: p.y, bw: p.w, dx: 0, dy: 0, rt: 0, active: false }));
   orbs = L.orbs.map(([x, y]) => ({ x, y, got: false }));
   portal = { x: L.portal.x, y: L.portal.y, w: 70, h: 120 };
   switches = (L.switches || []).map(s => ({ ...s, near: false }));
@@ -131,6 +131,12 @@ function update(dt) {
     } else if (p.ride) {
       if (p.active && p.rt < 1) p.rt = Math.min(1, p.rt + p.ride.speed * dt / Math.hypot(p.ride.dx, p.ride.dy));
       nx = p.bx + p.ride.dx * p.rt; ny = p.by + p.ride.dy * p.rt;
+    } else if (p.morph) {
+      const k = (Math.sin(time * p.morph.speed + (p.morph.phase || 0)) + 1) / 2;
+      const nw = p.morph.w2 != null ? p.bw + (p.morph.w2 - p.bw) * k : p.bw;
+      nx = p.bx + (p.bw - nw) / 2;
+      ny = p.by + (p.morph.dy || 0) * k;
+      p.w = nw;
     } else continue;
     p.dx = nx - p.x; p.dy = ny - p.y; p.x = nx; p.y = ny;
   }
@@ -437,6 +443,7 @@ function draw() {
   if (T.gears) drawGears(c);
   if (T.city) drawCity(c);
   if (T.lab) drawLab(c);
+  if (T.rift) drawRift(c);
 
   // void glow at bottom
   const vg = ctx.createLinearGradient(0, H - 120, 0, H);
@@ -461,6 +468,7 @@ function draw() {
     if (p.conveyor) col = '#ff9f1c';
     if (p.orbit) col = '#f9a825';
     if (p.ride) col = '#00f5d4';
+    if (p.morph) col = '#ff4dff';
     if (!solidNow(p)) { // ghost outline
       ctx.setLineDash([8, 8]); ctx.strokeStyle = col; ctx.globalAlpha = 0.3; ctx.lineWidth = 2;
       ctx.strokeRect(p.x, p.y, p.w, p.h); ctx.setLineDash([]); ctx.globalAlpha = 1;
@@ -777,6 +785,20 @@ function drawSpinner(h) {
   ctx.beginPath(); ctx.arc(h.x, h.y, 14, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = on ? col : '#444'; ctx.beginPath(); ctx.arc(h.x, h.y, 5, 0, 7); ctx.fill();
   ctx.shadowBlur = 0;
+}
+
+// background dimensional rift (Final Dimension)
+function drawRift(c) {
+  ctx.save();
+  const cx = W * 0.55 - (c * 0.04) % 240, cy = H * 0.45;
+  for (let i = 1; i <= 6; i++) {
+    ctx.strokeStyle = i % 2 ? 'rgba(255,77,255,0.14)' : 'rgba(255,214,10,0.10)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, i * 65, i * 36, time * (i % 2 ? 0.25 : -0.2), 0, 7);
+    ctx.stroke();
+  }
+  ctx.restore();
 }
 
 // background lab rings & zero-G motes (Gravity Lab)

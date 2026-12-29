@@ -12,6 +12,8 @@ const LEVELS = [
     theme: { bg: ['#040718', '#14052c'], grid: 'rgba(5,217,232,0.12)', void: 'rgba(5,217,232,0.25)', city: true } },
   { name: 'GRAVITY LAB',
     theme: { bg: ['#020e14', '#07222b'], grid: 'rgba(0,245,212,0.12)', void: 'rgba(0,245,212,0.25)', lab: true } },
+  { name: 'FINAL DIMENSION',
+    theme: { bg: ['#0d001a', '#240028'], grid: 'rgba(255,77,255,0.14)', void: 'rgba(255,77,255,0.30)', rift: true } },
 ];
 
 const PHASES = [
@@ -950,5 +952,52 @@ const PHASES = [
     checkpoints: [{ x: 80, y: G }, { x: 1480, y: G }, { x: 3180, y: G }, { x: 5080, y: G }],
     orbs: [[640,210],[1200,480],[1730,140],[2380,200],[2950,200],[3995,480],[4760,440],[5560,210],[5860,540]],
     portal: { x: 5960, y: G - 120, requires: ['R', 'Y', 'B'] },
+  },
+
+  // ================= LEVEL 5 — FINAL DIMENSION =================
+  {
+    // morph: { w2?, dy?, speed, phase? } -> rapidly expands/shrinks and shifts height
+    level: 4,
+    doubleJump: true,
+    gravityFlip: true,
+    name: 'PHASE 21 — RAPID TRANSFORMATIONS',
+    desc: 'Adapt to morphing, shrinking, blinking and crumbling dimension platforms',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 480, h: 200 },
+      // A: rapidly expanding & shrinking platforms
+      { x: 640,  y: 540, w: 180, h: 24, morph: { w2: 50,  dy: -40, speed: 2.6 } },
+      { x: 960,  y: 480, w: 180, h: 24, morph: { w2: 50,  dy: 60,  speed: 2.6, phase: 1.5 } },
+      { x: 1280, y: 520, w: 180, h: 24, morph: { w2: 50,  dy: -60, speed: 2.8, phase: 3.0 } },
+      { x: 1620, y: G,   w: 380, h: 200 },
+      // B: rapid blink + morph alternating wave
+      { x: 2140, y: 520, w: 150, h: 24, blink: { on: 1.0, off: 0.8, offset: 0 }, morph: { w2: 70, speed: 2.4 } },
+      { x: 2440, y: 440, w: 150, h: 24, blink: { on: 1.0, off: 0.8, offset: 0.6 }, morph: { w2: 70, speed: 2.4, phase: 1.2 } },
+      { x: 2740, y: 360, w: 150, h: 24, blink: { on: 1.0, off: 0.8, offset: 1.2 }, morph: { w2: 70, speed: 2.4, phase: 2.4 } },
+      { x: 3040, y: 360, w: 320, h: 24 },
+      // C: ceiling morphing run (gravity flip!)
+      { x: 3500, y: 120, w: 260, h: 28, morph: { w2: 90,  dy: 40,  speed: 2.5 } },
+      { x: 3920, y: 120, w: 260, h: 28, morph: { w2: 90,  dy: 40,  speed: 2.5, phase: Math.PI } },
+      { x: 4320, y: G,   w: 400, h: 200 },
+      // D: final transformation gauntlet (crumble + morph + invis)
+      { x: 4860, y: 540, w: 130, h: 24, crumble: 0.28 },
+      { x: 5140, y: 470, w: 170, h: 24, morph: { w2: 55, dy: -50, speed: 3.0 } },
+      { x: 5460, y: 420, w: 140, h: 24, invis: true },
+      { x: 5760, y: 480, w: 170, h: 24, morph: { w2: 55, dy: 50,  speed: 3.0, phase: 1.5 } },
+      { x: 6080, y: G,   w: 520, h: 200 },
+    ],
+    hazards: [
+      { x: 3820, y: 150, w: 20, h: 70 },
+      { x: 5340, y: 160, laser: { a: Math.PI / 2, len: 320, sweep: { arc: 0.5, speed: 1.5 } } },
+    ],
+    tutorial: [
+      { x: 0,    t: 'FINAL DIMENSION',  s: 'Welcome to Level 5 — reality is unstable and platforms constantly morph!' },
+      { x: 1660, t: 'PHASE BLINKING',   s: 'Platforms shrink AND blink rapidly — read the rhythm and double jump' },
+      { x: 3060, t: 'SHIFTING CEILING', s: 'Flip gravity to ride the morphing ceiling spans above the void' },
+      { x: 4360, t: 'CHAOS GAUNTLET',   s: 'Crumbling, morphing and invisible platforms — stay sharp to the exit!' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1680, y: G }, { x: 3100, y: 360 }, { x: 4380, y: G }],
+    orbs: [[730,450],[1050,420],[1370,420],[2215,460],[2515,380],[2815,300],[3630,210],[4050,210],[5225,370],[5530,360],[5845,420]],
+    portal: { x: 6420, y: G - 120 },
   },
 ];
