@@ -46,6 +46,8 @@ const solidNow = p => (!p.solid || (p.solid === 'on') === chOn(p.ch)) && !(p.gon
 const blinkOn = p => !p.blink || (time + p.blink.offset) % (p.blink.on + p.blink.off) < p.blink.on;
 const CRUMBLE_TIME = 0.5, CRUMBLE_RESPAWN = 2.5;
 const useKey = () => pressed.KeyE || pressed.KeyS || pressed.ArrowDown;
+const flipKey = () => pressed.ShiftLeft || pressed.ShiftRight || pressed.KeyF;
+let cpGrav = 1;
 
 function loadPhase(i) {
   phaseIdx = i; L = PHASES[i];
@@ -57,7 +59,8 @@ function loadPhase(i) {
     ? { ...h, w: 34, h: h.bot.fly ? 24 : 38, y: h.bot.fly ? h.y : h.y - 38, bx: h.x, by: h.bot.fly ? h.y : h.y - 38, dir: 1 }
     : { ...h, bx: h.x, by: h.y });
   sws = {}; cpSw = {}; flash = 0;
-  P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, jumps: 0, face: 1 };
+  P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, jumps: 0, grav: 1, canFlip: true, face: 1 };
+  cpGrav = 1;
   cam = 0; cp = 0; step = -1; deaths = 0; time = 0; timeLeft = L.countdown || 0; trail = []; particles = [];
   $('phaseName').textContent = L.name;
   $('levelName').textContent = `LEVEL ${lvlOf(i) + 1} · ${LEVELS[lvlOf(i)].name}`;
@@ -73,7 +76,8 @@ function respawn() {
   deaths++;
   burst(P.x + 16, P.y + 20, '#ff2a6d', 30);
   const c = L.checkpoints[cp];
-  P.x = c.x; P.y = c.y - P.h - 20; P.vx = P.vy = 0; P.on = null;
+  P.grav = cpGrav; P.canFlip = true;
+  P.x = c.x; P.y = cpGrav > 0 ? c.y - P.h - 20 : c.y + 20; P.vx = P.vy = 0; P.on = null;
   sws = { ...cpSw };
   for (const s of switches) if (s.timer) { s.left = 0; sws[s.ch || 0] = false; }
   for (const p of plats) { p.ct = null; p.gone = 0; p.rt = 0; p.active = false; }
@@ -91,8 +95,13 @@ function collide(axis) {
     if (!solidNow(p)) continue;
     if (P.x < p.x + p.w && P.x + P.w > p.x && P.y < p.y + p.h && P.y + P.h > p.y) {
       if (axis === 'x') { P.x = P.vx > 0 ? p.x - P.w : p.x + p.w; P.vx = 0; }
-      else if (P.vy >= 0) { P.y = p.y - P.h; P.ground = true; P.on = p; P.vy = 0; }
-      else { P.y = p.y + p.h; P.vy = 0; }
+      else if (P.vy * P.grav >= 0) {
+        P.y = P.grav > 0 ? p.y - P.h : p.y + p.h;
+        P.ground = true; P.on = p; P.vy = 0;
+      } else {
+        P.y = P.grav > 0 ? p.y + p.h : p.y - P.h;
+        P.vy = 0;
+      }
     }
   }
 }
@@ -133,24 +142,29 @@ function update(dt) {
   if (dir) { P.vx = Math.max(-MOVE, Math.min(MOVE, P.vx + dir * ACCEL * dt)); P.face = dir; }
   else { const f = FRICTION * dt; P.vx = Math.abs(P.vx) <= f ? 0 : P.vx - Math.sign(P.vx) * f; }
 
-  // jump: coyote time + input buffer + variable height + double jump
-  if (P.ground) P.jumps = L.doubleJump ? 1 : 0;
+  // jump & gravity flip
+  if (P.ground) { P.jumps = L.doubleJump ? 1 : 0; P.canFlip = true; }
+  if (L.gravityFlip && flipKey() && P.canFlip) {
+    P.grav *= -1; P.canFlip = false; P.ground = false; P.on = null; P.vy = P.grav * 160;
+    flash = 0.5; flashCol = '#00f5d4';
+    burst(P.x + 16, P.y + 20, '#00f5d4', 22);
+  }
   P.coyote = P.ground ? COYOTE : P.coyote - dt;
   P.buffer = jumpPressed() ? BUFFER : P.buffer - dt;
   if (P.buffer > 0 && P.coyote > 0) {
-    P.vy = -JUMP_V; P.buffer = P.coyote = 0; P.on = null;
-    burst(P.x + 16, P.y + 40, '#05d9e8', 10);
+    P.vy = -JUMP_V * P.grav; P.buffer = P.coyote = 0; P.on = null;
+    burst(P.x + 16, P.y + (P.grav > 0 ? 40 : 0), '#05d9e8', 10);
   } else if (P.buffer > 0 && P.jumps > 0) {
-    P.vy = -JUMP_V * 0.92; P.buffer = 0; P.jumps--;
-    burst(P.x + 16, P.y + 40, '#ff2a6d', 16);
+    P.vy = -JUMP_V * 0.92 * P.grav; P.buffer = 0; P.jumps--;
+    burst(P.x + 16, P.y + (P.grav > 0 ? 40 : 0), '#ff2a6d', 16);
   }
-  if (!jumpHeld() && P.vy < 0) P.vy += GRAV * 1.6 * dt;
-  P.vy = Math.min(P.vy + GRAV * dt, 1400);
+  if (!jumpHeld() && P.vy * P.grav < 0) P.vy += GRAV * 1.6 * P.grav * dt;
+  P.vy = Math.max(-1400, Math.min(1400, P.vy + GRAV * P.grav * dt));
 
   P.x += P.vx * dt; collide('x');
   P.ground = false; P.on = null;
-  P.y += P.vy * dt + 1; collide('y'); // +1 keeps contact with descending platforms
-  if (!P.ground) P.y -= 1;
+  P.y += P.vy * dt + P.grav; collide('y');
+  if (!P.ground) P.y -= P.grav;
   if (P.x < 0) P.x = 0;
   // crumbling platforms
   for (const p of plats) {
@@ -162,7 +176,7 @@ function update(dt) {
     }
     if (p.gone > 0) p.gone -= dt;
   }
-  if (P.y > H + 100) respawn();
+  if (P.y > H + 100 || P.y < -140) respawn();
 
   // electric barriers, lasers & robots
   for (const h of hz) {
@@ -205,7 +219,7 @@ function update(dt) {
 
   // checkpoints
   L.checkpoints.forEach((c, i) => {
-    if (i > cp && P.x >= c.x && P.ground) { cp = i; cpSw = { ...sws }; burst(c.x, c.y - 40, '#39ff14', 20); }
+    if (i > cp && P.x >= c.x && P.ground) { cp = i; cpSw = { ...sws }; cpGrav = P.grav; burst(c.x, c.y - 40 * P.grav, '#39ff14', 20); }
   });
   // switches
   for (const s of switches) {
@@ -277,7 +291,8 @@ function showPrompt() {
 function updateHUD() {
   const got = orbs.filter(o => o.got).length;
   const clk = L.countdown ? `ESCAPE ${timeLeft.toFixed(1)}s` : `TIME ${time.toFixed(1)}s`;
-  $('stats').textContent = switchHUD() + `ORBS ${got}/${orbs.length}   FALLS ${deaths}   ${clk}`;
+  const gravStr = L.gravityFlip ? `GRAV ${P.grav > 0 ? '↓' : '↑'}   ` : '';
+  $('stats').textContent = gravStr + switchHUD() + `ORBS ${got}/${orbs.length}   FALLS ${deaths}   ${clk}`;
   $('progress').style.width = Math.min(100, P.x / portal.x * 100) + '%';
 }
 
@@ -364,6 +379,7 @@ function draw() {
   if (!L) return;
   if (T.gears) drawGears(c);
   if (T.city) drawCity(c);
+  if (T.lab) drawLab(c);
 
   // void glow at bottom
   const vg = ctx.createLinearGradient(0, H - 120, 0, H);
@@ -500,13 +516,14 @@ function draw() {
   }
 
   // player
-  trail.forEach((t, i) => { ctx.fillStyle = `rgba(5,217,232,${i / 40})`; ctx.fillRect(t.x, t.y, P.w, P.h); });
+  const pCol = P.grav < 0 ? '#00f5d4' : '#05d9e8';
+  trail.forEach((t, i) => { ctx.fillStyle = P.grav < 0 ? `rgba(0,245,212,${i / 40})` : `rgba(5,217,232,${i / 40})`; ctx.fillRect(t.x, t.y, P.w, P.h); });
   if (L.doubleJump && !P.ground && P.jumps > 0) { // air-jump ready indicator
     glow('#ff2a6d', 12); ctx.strokeStyle = '#ff2a6d'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.ellipse(P.x + P.w / 2, P.y + P.h + 6, 14, 4, 0, 0, 7); ctx.stroke(); ctx.shadowBlur = 0;
+    ctx.beginPath(); ctx.ellipse(P.x + P.w / 2, P.y + (P.grav > 0 ? P.h + 6 : -6), 14, 4, 0, 0, 7); ctx.stroke(); ctx.shadowBlur = 0;
   }
-  glow('#05d9e8', 25); ctx.fillStyle = '#05d9e8'; ctx.fillRect(P.x, P.y, P.w, P.h);
-  ctx.shadowBlur = 0; ctx.fillStyle = '#0b0221'; ctx.fillRect(P.x + (P.face > 0 ? 20 : 6), P.y + 10, 6, 6);
+  glow(pCol, 25); ctx.fillStyle = pCol; ctx.fillRect(P.x, P.y, P.w, P.h);
+  ctx.shadowBlur = 0; ctx.fillStyle = '#0b0221'; ctx.fillRect(P.x + (P.face > 0 ? 20 : 6), P.y + (P.grav > 0 ? 10 : P.h - 16), 6, 6);
 
   // particles
   particles.forEach(p => { ctx.globalAlpha = p.l / 0.6; ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, 4, 4); });
@@ -644,6 +661,22 @@ function drawSpinner(h) {
   ctx.beginPath(); ctx.arc(h.x, h.y, 14, 0, 7); ctx.fill(); ctx.stroke();
   ctx.fillStyle = on ? col : '#444'; ctx.beginPath(); ctx.arc(h.x, h.y, 5, 0, 7); ctx.fill();
   ctx.shadowBlur = 0;
+}
+
+// background lab rings & zero-G motes (Gravity Lab)
+function drawLab(c) {
+  ctx.save();
+  for (let i = 0; i < 6; i++) {
+    const x = ((i * 420 - c * 0.2) % 2520 + 2520) % 2520 - 100;
+    const y = 180 + (i * 113) % 340 + Math.sin(time * 1.2 + i) * 18;
+    const r = 45 + (i % 3) * 24;
+    ctx.strokeStyle = 'rgba(0,245,212,0.14)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+    ctx.setLineDash([8, 12]);
+    ctx.beginPath(); ctx.arc(x, y, r * 0.65, time * 0.6, time * 0.6 + 5); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+  ctx.restore();
 }
 
 // background skyline (Cyber City)

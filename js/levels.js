@@ -10,6 +10,8 @@ const LEVELS = [
     theme: { bg: ['#0a0a02', '#221c04'], grid: 'rgba(255,214,10,0.10)', void: 'rgba(255,214,10,0.25)', gears: true, sparks: true } },
   { name: 'CYBER CITY',
     theme: { bg: ['#040718', '#14052c'], grid: 'rgba(5,217,232,0.12)', void: 'rgba(5,217,232,0.25)', city: true } },
+  { name: 'GRAVITY LAB',
+    theme: { bg: ['#020e14', '#07222b'], grid: 'rgba(0,245,212,0.12)', void: 'rgba(0,245,212,0.25)', lab: true } },
 ];
 
 const PHASES = [
@@ -696,5 +698,50 @@ const PHASES = [
     checkpoints: [{ x: 80, y: G }, { x: 1060, y: 360 }, { x: 2180, y: 500 }, { x: 3960, y: G }],
     orbs: [[820,420],[1555,360],[1865,400],[2990,400],[3310,360],[3630,400],[4275,410],[4550,280],[4840,540]],
     portal: { x: 4940, y: G - 120, requires: ['R', 'Y', 'B'] },
+  },
+
+  // ================= LEVEL 4 — GRAVITY LAB =================
+  {
+    // gravityFlip: true -> press SHIFT or F to invert gravity (refreshes on landing)
+    level: 3,
+    doubleJump: true,
+    gravityFlip: true,
+    name: 'PHASE 16 — GRAVITY REVERSAL',
+    desc: 'Flip gravity to walk on ceilings and dodge floor hazards',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      // A: floor + ceiling chamber (flip up to bypass the floor wall)
+      { x: 0,    y: G,   w: 1450, h: 200 },
+      { x: 360,  y: 120, w: 1200, h: 28 },
+      // B: alternating floor / ceiling islands
+      { x: 1700, y: G,   w: 380,  h: 200 },
+      { x: 2220, y: 120, w: 460,  h: 28 },
+      { x: 2820, y: G,   w: 440,  h: 200 },
+      // C: ceiling run over a bottomless pit
+      { x: 3420, y: 120, w: 720,  h: 28 },
+      { x: 4300, y: 120, w: 460,  h: 28 },
+      // D: final flip back down to the exit
+      { x: 4720, y: G,   w: 700,  h: 200 },
+    ],
+    hazards: [
+      // A: tall floor barrier — flip to the ceiling to walk right over it
+      { x: 900,  y: G - 260, w: 24, h: 260 },
+      // B: ceiling barrier on the second ceiling island
+      { x: 2440, y: 148, w: 20, h: 55 },
+      // C: ceiling hurdles while upside down
+      { x: 3760, y: 148, w: 20, h: 50 },
+      { x: 4520, y: 148, w: 20, h: 50 },
+    ],
+    tutorial: [
+      { x: 0,    t: 'GRAVITY LAB',      s: 'Welcome to Level 4 — press  SHIFT  or  F  to flip gravity!' },
+      { x: 520,  t: 'WALK THE CEILING', s: 'Flip gravity to walk on the ceiling and bypass the tall barrier' },
+      { x: 1500, t: 'FLIP BACK DOWN',   s: 'Flip again to drop safely onto the floor ahead' },
+      { x: 2100, t: 'CEILING JUMP',     s: 'While inverted, jump pushes you DOWN — hop over ceiling hazards' },
+      { x: 3250, t: 'SKY VOID',         s: 'No floor ahead! Flip to the ceiling — falling into the sky is also fatal' },
+      { x: 4600, t: 'TOUCHDOWN',        s: 'Flip back to normal gravity and enter the exit portal' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1760, y: G }, { x: 2880, y: G }, { x: 4780, y: G }],
+    orbs: [[910,200],[1880,540],[2450,240],[3040,540],[3770,240],[4180,220],[4530,240],[5040,540]],
+    portal: { x: 5240, y: G - 120 },
   },
 ];
