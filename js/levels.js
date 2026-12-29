@@ -1054,4 +1054,55 @@ const PHASES = [
     orbs: [[790,500],[1180,440],[2080,500],[2360,220],[2620,500],[3125,450],[3465,370],[3805,450],[4730,520],[5160,500]],
     portal: { x: 5440, y: G - 120 },
   },
+  {
+    level: 4,
+    doubleJump: true,
+    gravityFlip: true,
+    name: 'PHASE 23 — ADVANCED SWITCHES',
+    desc: 'Chain timed ceiling switches, inverted circuits and portal vaults',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      // Sector 1: Timed RED -> Ceiling YELLOW chain
+      { x: 0,    y: G,   w: 980,  h: 200 },
+      { x: 340,  y: 120, w: 540,  h: 28, solid: 'on', ch: 'R' },
+      { x: 1120, y: 540, w: 150,  h: 24, solid: 'on', ch: 'Y' },
+      { x: 1400, y: 500, w: 150,  h: 24, solid: 'on', ch: 'Y' },
+      // Sector 2: Portal vault + BLUE-ON / RED-OFF inversion
+      { x: 1700, y: G,   w: 760,  h: 200 },
+      { x: 1840, y: 200, w: 400,  h: 24 },
+      { x: 2620, y: 540, w: 150,  h: 24, solid: 'off', ch: 'R' },
+      { x: 2920, y: 480, w: 150,  h: 24, solid: 'on',  ch: 'B' },
+      { x: 3220, y: 540, w: 150,  h: 24, solid: 'off', ch: 'R' },
+      // Sector 3: Final triple-lock chamber (Y floor -> R ceiling -> portal)
+      { x: 3540, y: G,   w: 1380, h: 200 },
+      { x: 3820, y: 120, w: 720,  h: 28, solid: 'on', ch: 'Y' },
+    ],
+    switches: [
+      { x: 420,  y: G,   ch: 'R', timer: 7 },
+      { x: 720,  y: 148, ch: 'Y', timer: 5, ceil: true },
+      { x: 1960, y: G,   ch: 'B' },
+      { x: 2140, y: 200, ch: 'R' },
+      { x: 3740, y: G,   ch: 'Y' },
+      { x: 4400, y: 148, ch: 'R', ceil: true },
+    ],
+    teleports: [
+      { a: { x: 1800, y: G - 45 }, b: { x: 1900, y: 150 }, col: '#00f5d4' },
+    ],
+    hazards: [
+      { x: 860,  y: 260, laser: { a: Math.PI / 2, len: 340 }, ch: 'R' },
+      { x: 2360, y: 260, laser: { a: Math.PI / 2, len: 340 }, ch: 'B' },
+      { x: 2420, y: 260, laser: { a: Math.PI / 2, len: 340 }, ch: 'R', inv: true },
+      { x: 4000, y: 220, bot: { range: 320, speed: 170, fly: true }, ch: 'Y' },
+      { x: 4160, y: 340, laser: { a: -Math.PI / 2, len: 210, sweep: { arc: 0.5, speed: 1.4 } } },
+      { x: 4580, y: 260, laser: { a: Math.PI / 2, len: 340 }, ch: 'R' },
+    ],
+    tutorial: [
+      { x: 0,    t: 'TIMED SEQUENCE',  s: 'Hit 7s RED, flip up to hit 5s ceiling YELLOW, then sprint across the yellow bridge!' },
+      { x: 1720, t: 'INVERSION VAULT', s: 'Keep RED OFF and BLUE ON to pass the twin lasers and hollow bridge' },
+      { x: 3560, t: 'TRIPLE LOCK',     s: 'Flip YELLOW on the floor, then flip up for ceiling RED to unlock the exit!' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1740, y: G }, { x: 3580, y: G }],
+    orbs: [[720,210],[1195,480],[1475,440],[2040,140],[2695,480],[2995,420],[3295,480],[4400,210],[4680,540]],
+    portal: { x: 4760, y: G - 120, requires: ['R', 'Y', 'B'] },
+  },
 ];
