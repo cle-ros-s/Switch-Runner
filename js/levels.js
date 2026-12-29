@@ -649,4 +649,52 @@ const PHASES = [
     orbs: [[700,520],[1320,520],[1900,400],[2500,340],[2800,390],[4060,460],[4260,460],[4900,520],[5300,520]],
     portal: { x: 5680, y: G - 120 },
   },
+  {
+    level: 2,
+    doubleJump: true,
+    name: 'PHASE 15 — MULTI-SWITCH PUZZLE',
+    desc: 'Master Red, Yellow and Blue circuits to unlock the Cyber City exit',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      // Sector 1: Red switch -> Yellow ledge
+      { x: 0,    y: G,   w: 600,  h: 200 },
+      { x: 740,  y: 480, w: 160,  h: 24, solid: 'on', ch: 'R' },
+      { x: 1020, y: 360, w: 300,  h: 24 },
+      // Sector 2: Yellow bridge -> Middle tower
+      { x: 1480, y: 420, w: 150,  h: 24, solid: 'on', ch: 'Y' },
+      { x: 1790, y: 460, w: 150,  h: 24, solid: 'on', ch: 'Y' },
+      { x: 2120, y: 500, w: 620,  h: 300 },
+      // Sector 3: Red-OFF + Blue-ON inversion crossing
+      { x: 2920, y: 460, w: 140,  h: 24, solid: 'off', ch: 'R' },
+      { x: 3240, y: 420, w: 140,  h: 24, solid: 'on',  ch: 'B' },
+      { x: 3560, y: 460, w: 140,  h: 24, solid: 'off', ch: 'R' },
+      // Sector 4: Final override & locked portal
+      { x: 3920, y: G,   w: 1180, h: 200 },
+      { x: 4220, y: 470, w: 110,  h: 24, crumble: 0.45 },
+      { x: 4440, y: 350, w: 220,  h: 24 },
+    ],
+    hazards: [
+      { x: 520,  y: 260, laser: { a: Math.PI / 2, len: 340 }, ch: 'R' },
+      { x: 1500, y: 350, bot: { range: 380, speed: 180, fly: true }, ch: 'Y' },
+      { x: 2690, y: 180, laser: { a: Math.PI / 2, len: 320 }, ch: 'B' },
+      { x: 4080, y: G,   bot: { range: 260, speed: 170 } },
+      { x: 4740, y: 280, laser: { a: Math.PI / 2, len: 320 }, ch: 'R' },
+    ],
+    switches: [
+      { x: 380,  y: G,   ch: 'R' },
+      { x: 1180, y: 360, ch: 'Y' },
+      { x: 2340, y: 500, ch: 'B' },
+      { x: 2560, y: 500, ch: 'R' },
+      { x: 4550, y: 350, ch: 'R' },
+    ],
+    tutorial: [
+      { x: 0,    t: 'CIRCUIT PUZZLE',  s: 'Flip RED ON to cut the laser and raise the platform up to YELLOW' },
+      { x: 1020, t: 'YELLOW CIRCUIT',  s: 'Activate YELLOW to build the bridge and power down the drone' },
+      { x: 2120, t: 'INVERT THE GRID', s: 'Turn BLUE ON for the laser & bridge, and RED OFF for the hollow platforms' },
+      { x: 3920, t: 'FINAL OVERRIDE',  s: 'Climb to the upper RED switch to drop the last laser and unlock the portal' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1060, y: 360 }, { x: 2180, y: 500 }, { x: 3960, y: G }],
+    orbs: [[820,420],[1555,360],[1865,400],[2990,400],[3310,360],[3630,400],[4275,410],[4550,280],[4840,540]],
+    portal: { x: 4940, y: G - 120, requires: ['R', 'Y', 'B'] },
+  },
 ];
