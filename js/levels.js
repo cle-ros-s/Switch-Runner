@@ -293,4 +293,57 @@ const PHASES = [
     orbs: [[610,480],[990,470],[1700,540],[2000,540],[2300,540],[2880,480],[3190,440],[3500,480],[4150,540],[4520,540],[5050,540]],
     portal: { x: 5150, y: G - 120 },
   },
+  {
+    // switch timer: seconds — turns its channel ON, then back OFF when time runs out.
+    // Pressing it again restarts the countdown. Platforms/barriers flicker in the last 1.5s.
+    level: 1,
+    name: 'PHASE 8 — TIMED SWITCHES',
+    desc: 'Beat the clock before the power runs out',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 700,  h: 200 },
+      // A: timed bridge
+      { x: 850,  y: 560, w: 130, h: 24, solid: 'on', ch: 'Y' },
+      { x: 1110, y: 520, w: 130, h: 24, solid: 'on', ch: 'Y' },
+      { x: 1370, y: 560, w: 130, h: 24, solid: 'on', ch: 'Y' },
+      { x: 1600, y: G,   w: 1300, h: 200 },
+      // C: race up the timed staircase
+      { x: 3050, y: 500, w: 130, h: 24, solid: 'on', ch: 'B' },
+      { x: 3290, y: 400, w: 130, h: 24, solid: 'on', ch: 'B' },
+      { x: 3530, y: 300, w: 130, h: 24, solid: 'on', ch: 'B' },
+      { x: 3760, y: 300, w: 260, h: 24 },
+      // D + E: chained timers, then the timed portal
+      { x: 4150, y: G,   w: 1250, h: 200 },
+      { x: 5530, y: 540, w: 140,  h: 24 },
+      { x: 5800, y: 500, w: 140,  h: 24 },
+      { x: 6070, y: G,   w: 450,  h: 200 },
+    ],
+    hazards: [
+      // B: timed door + a hurdle on the way
+      { x: 2100, y: G - 40,  w: 20, h: 40 },
+      { x: 2450, y: G - 320, w: 24, h: 320, ch: 'R' },
+      // D: two walls, two timers
+      { x: 4850, y: G - 320, w: 24, h: 320, ch: 'Y' },
+      { x: 5150, y: G - 320, w: 24, h: 320, ch: 'R' },
+    ],
+    switches: [
+      { x: 450,  y: G,   ch: 'Y', timer: 5 },
+      { x: 1800, y: G,   ch: 'R', timer: 3 },
+      { x: 2750, y: G,   ch: 'B', timer: 6 },
+      { x: 4280, y: G,   ch: 'R', timer: 5 },
+      { x: 4650, y: G,   ch: 'Y', timer: 2.5 },
+      { x: 5300, y: G,   ch: 'B', timer: 4 },
+    ],
+    tutorial: [
+      { x: 0,    t: 'TIMED SWITCHES',  s: 'The ring shows how long a timed switch stays ON — then it switches OFF' },
+      { x: 300,  t: 'BEAT THE CLOCK',  s: 'Flip it and cross the bridge before it disappears' },
+      { x: 1650, t: 'TIMED DOOR',      s: 'The barrier is off for 3 seconds — go go go!' },
+      { x: 2600, t: 'RACE UP',         s: 'Climb the staircase before the timer runs out' },
+      { x: 4150, t: 'CHAIN TIMERS',    s: 'Long timer first, short timer last — both walls must be off' },
+      { x: 5200, t: 'POWER THE EXIT',  s: 'The portal only opens while BLUE is ON — race for it!' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1650, y: G }, { x: 2650, y: G }, { x: 3780, y: 300 }, { x: 4200, y: G }, { x: 5230, y: G }],
+    orbs: [[915,500],[1175,460],[1435,500],[2110,500],[3115,440],[3355,340],[3595,240],[4500,540],[5000,540],[5600,480],[5870,440]],
+    portal: { x: 6300, y: G - 120, requires: ['B'] },
+  },
 ];

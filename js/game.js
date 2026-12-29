@@ -30,6 +30,7 @@ const hzActive = h => {
   return true;
 };
 const hzWarn = h => { // about to switch on
+  if (h.ch && !h.inv) { const l = chLeft(h.ch); return l > 0 && l < 1.5; }
   if (!h.pulse) return false;
   const t = (time + (h.pulse.offset || 0)) % (h.pulse.on + h.pulse.off);
   return t >= h.pulse.on && h.pulse.on + h.pulse.off - t < 0.5;
@@ -72,6 +73,7 @@ function respawn() {
   const c = L.checkpoints[cp];
   P.x = c.x; P.y = c.y - P.h - 20; P.vx = P.vy = 0; P.on = null;
   sws = { ...cpSw };
+  for (const s of switches) if (s.timer) { s.left = 0; sws[s.ch || 0] = false; }
   for (const p of plats) { p.ct = null; p.gone = 0; p.rt = 0; p.active = false; }
 }
 
@@ -175,6 +177,14 @@ function update(dt) {
     s.near = Math.abs(P.x + P.w / 2 - s.x) < 40 && Math.abs(P.y + P.h - s.y) < 10;
     if (s.near && useKey()) toggleSwitch(s);
   }
+  // timed switches count down, then switch their channel back OFF
+  for (const s of switches) if (s.left > 0 && (s.left -= dt) <= 0) {
+    s.left = 0;
+    if (chLeft(s.ch) === 0) {
+      sws[s.ch || 0] = false; flash = 0.6; flashCol = '#888888';
+      burst(s.x, s.y - 20, '#888', 20); unstick();
+    }
+  }
   flash = Math.max(0, flash - dt * 3);
 
   // tutorial prompts
@@ -196,15 +206,28 @@ function update(dt) {
 
 function toggleSwitch(s) {
   const k = s.ch || 0;
-  sws[k] = !sws[k]; flash = 1; flashCol = chCol(s.ch, sws[k]);
+  if (s.timer) { sws[k] = true; s.left = s.timer; } // timed: (re)start countdown
+  else sws[k] = !sws[k];
+  flash = 1; flashCol = chCol(s.ch, sws[k]);
   burst(s.x, s.y - 20, flashCol, 30);
   if (L.portal.requires && !portalLocked()) burst(portal.x + 35, portal.y + 60, '#d300c5', 50);
-  // never trap the player inside a platform that just became solid
+  unstick();
+}
+
+// never trap the player inside a platform that just became solid
+function unstick() {
   for (const p of plats) {
     if (solidNow(p) && p.solid && P.x < p.x + p.w && P.x + P.w > p.x && P.y < p.y + p.h && P.y + P.h > p.y) {
       P.x = P.x + P.w / 2 < p.x + p.w / 2 ? p.x - P.w : p.x + p.w;
     }
   }
+}
+
+// seconds left on the longest-running timed switch of a channel
+function chLeft(ch) {
+  let m = 0;
+  for (const s of switches) if ((s.ch || 0) === (ch || 0) && s.left > m) m = s.left;
+  return m;
 }
 
 function showPrompt() {
@@ -225,7 +248,7 @@ function updateHUD() {
 function switchHUD() {
   if (!switches.length) return '';
   const chs = [...new Set(switches.map(s => s.ch || 0))];
-  return chs.map(c => `${CH_NAME[c] ? CH_NAME[c] + ' ' : 'SWITCH '}${chOn(c) ? 'ON' : 'OFF'}`).join('  ') + '   ';
+  return chs.map(c => `${CH_NAME[c] ? CH_NAME[c] + ' ' : 'SWITCH '}${chOn(c) ? (chLeft(c) > 0 ? chLeft(c).toFixed(1) + 's' : 'ON') : 'OFF'}`).join('  ') + '   ';
 }
 
 function finish() {
@@ -327,6 +350,7 @@ function draw() {
       const t = (time + p.blink.offset) % (p.blink.on + p.blink.off);
       if (p.blink.on - t < 0.5 && Math.floor(time * 16) % 2) ctx.globalAlpha = 0.35;
     }
+    if (p.solid === 'on' && chLeft(p.ch) > 0 && chLeft(p.ch) < 1.5 && Math.floor(time * 16) % 2) ctx.globalAlpha = 0.35; // timer running out
     ctx.fillRect(p.x, p.y, p.w, p.h);
     glow(col, 18); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.strokeRect(p.x, p.y, p.w, p.h);
     if (p.move) { // movement rail
@@ -379,6 +403,17 @@ function draw() {
     ctx.save(); ctx.translate(s.x, s.y - 10); ctx.rotate(on ? 0.5 : -0.5);
     ctx.fillRect(-3, -28, 6, 28); ctx.beginPath(); ctx.arc(0, -30, 7, 0, 7); ctx.fill(); ctx.restore();
     ctx.shadowBlur = 0;
+    if (s.timer) { // countdown ring
+      const cx = s.x, cy = s.y - 90, f = (s.left || 0) / s.timer;
+      ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#444'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, 7); ctx.stroke();
+      if (f > 0) {
+        glow(col, 12); ctx.strokeStyle = s.left < 1.5 && Math.floor(time * 10) % 2 ? '#fff' : col;
+        ctx.beginPath(); ctx.arc(cx, cy, 15, -Math.PI / 2, -Math.PI / 2 + f * Math.PI * 2); ctx.stroke(); ctx.shadowBlur = 0;
+      }
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Segoe UI'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(f > 0 ? Math.ceil(s.left) : s.timer + 's', cx, cy); ctx.textBaseline = 'alphabetic';
+    }
     if (s.near) {
       ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Segoe UI'; ctx.textAlign = 'center';
       ctx.fillText('[E]', s.x, s.y - 55 + Math.sin(time * 6) * 3);
