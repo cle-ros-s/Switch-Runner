@@ -75,4 +75,36 @@ const PHASES = [
     orbs: [[630,500],[970,400],[1160,360],[1700,500],[2100,440],[2620,320],[3080,150],[3820,440],[4500,480]],
     portal: { x: 5150, y: G - 120 },
   },
+  {
+    // solid: 'on'  -> pink, only solid while the switch is ON
+    // solid: 'off' -> green, only solid while the switch is OFF
+    name: 'PHASE 3 — THE FIRST SWITCH',
+    desc: 'Press switches to flip pink and green platforms',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 900, h: 200 },
+      { x: 800,  y: 300, w: 40,  h: 300, solid: 'off' },   // first door
+      { x: 1050, y: 560, w: 140, h: 24,  solid: 'on' },    // pink bridge
+      { x: 1330, y: 520, w: 140, h: 24,  solid: 'on' },
+      { x: 1600, y: G,   w: 500, h: 200 },
+      { x: 2250, y: 520, w: 120, h: 24,  solid: 'on' },
+      { x: 2500, y: 460, w: 160, h: 24 },                  // switch island
+      { x: 2800, y: 400, w: 120, h: 24,  solid: 'off' },
+      { x: 3050, y: 480, w: 160, h: 24 },
+      { x: 3300, y: 540, w: 140, h: 24,  solid: 'off' },
+      { x: 3550, y: G,   w: 800, h: 200 },
+      { x: 3900, y: 300, w: 40,  h: 300, solid: 'off' },   // final door
+    ],
+    switches: [{ x: 500, y: G }, { x: 2570, y: 460 }, { x: 3700, y: G }],
+    tutorial: [
+      { x: 0,    t: 'SWITCH',        s: 'Stand on the switch and press  E  or  S / ↓  to flip it' },
+      { x: 860,  t: 'PINK = ON',     s: 'Pink platforms are solid only while the switch is ON' },
+      { x: 2150, t: 'GREEN = OFF',   s: 'Green platforms are solid only while the switch is OFF' },
+      { x: 2480, t: 'FLIP IT BACK',  s: 'Flip the switch again — the green path appears' },
+      { x: 3560, t: 'OPEN THE DOOR', s: 'One last switch to open the way out' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1650, y: G }, { x: 2520, y: 460 }, { x: 3600, y: G }],
+    orbs: [[300,540],[1120,480],[1400,440],[2310,450],[2860,330],[3370,470],[4100,540]],
+    portal: { x: 4200, y: G - 120 },
+  },
 ];

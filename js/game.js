@@ -22,12 +22,17 @@ const GRAV = 2200, MOVE = 420, ACCEL = 3200, FRICTION = 2800, JUMP_V = 820, COYO
 // ---------- State ----------
 let L, phaseIdx = 0, mode = 'menu';
 let P, plats, orbs, cam, cp, step, deaths, time, trail, particles, portal;
+let sw = false, cpSw = false, switches = [], flash = 0;
+const solidNow = p => !p.solid || (p.solid === 'on') === sw;
+const useKey = () => pressed.KeyE || pressed.KeyS || pressed.ArrowDown;
 
 function loadPhase(i) {
   phaseIdx = i; L = PHASES[i];
   plats = L.platforms.map(p => ({ ...p, bx: p.x, by: p.y, dx: 0, dy: 0 }));
   orbs = L.orbs.map(([x, y]) => ({ x, y, got: false }));
   portal = { x: L.portal.x, y: L.portal.y, w: 70, h: 120 };
+  switches = (L.switches || []).map(s => ({ ...s, near: false }));
+  sw = cpSw = false; flash = 0;
   P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, face: 1 };
   cam = 0; cp = 0; step = -1; deaths = 0; time = 0; trail = []; particles = [];
   $('phaseName').textContent = L.name;
@@ -42,6 +47,7 @@ function respawn() {
   burst(P.x + 16, P.y + 20, '#ff2a6d', 30);
   const c = L.checkpoints[cp];
   P.x = c.x; P.y = c.y - P.h - 20; P.vx = P.vy = 0; P.on = null;
+  sw = cpSw;
 }
 
 function burst(x, y, col, n) {
@@ -53,6 +59,7 @@ function burst(x, y, col, n) {
 
 function collide(axis) {
   for (const p of plats) {
+    if (!solidNow(p)) continue;
     if (P.x < p.x + p.w && P.x + P.w > p.x && P.y < p.y + p.h && P.y + P.h > p.y) {
       if (axis === 'x') { P.x = P.vx > 0 ? p.x - P.w : p.x + p.w; P.vx = 0; }
       else if (P.vy >= 0) { P.y = p.y - P.h; P.ground = true; P.on = p; P.vy = 0; }
@@ -100,8 +107,15 @@ function update(dt) {
 
   // checkpoints
   L.checkpoints.forEach((c, i) => {
-    if (i > cp && P.x >= c.x && P.ground) { cp = i; burst(c.x, c.y - 40, '#39ff14', 20); }
+    if (i > cp && P.x >= c.x && P.ground) { cp = i; cpSw = sw; burst(c.x, c.y - 40, '#39ff14', 20); }
   });
+  // switches
+  for (const s of switches) {
+    s.near = Math.abs(P.x + P.w / 2 - s.x) < 40 && Math.abs(P.y + P.h - s.y) < 10;
+    if (s.near && useKey()) toggleSwitch(s);
+  }
+  flash = Math.max(0, flash - dt * 3);
+
   // tutorial prompts
   const ns = L.tutorial.reduce((a, t, i) => P.x >= t.x ? i : a, 0);
   if (ns > step) { step = ns; showPrompt(); }
@@ -119,6 +133,17 @@ function update(dt) {
   updateHUD();
 }
 
+function toggleSwitch(s) {
+  sw = !sw; flash = 1;
+  burst(s.x, s.y - 20, sw ? '#ff2a6d' : '#39ff14', 30);
+  // never trap the player inside a platform that just became solid
+  for (const p of plats) {
+    if (solidNow(p) && p.solid && P.x < p.x + p.w && P.x + P.w > p.x && P.y < p.y + p.h && P.y + P.h > p.y) {
+      P.x = P.x + P.w / 2 < p.x + p.w / 2 ? p.x - P.w : p.x + p.w;
+    }
+  }
+}
+
 function showPrompt() {
   const t = L.tutorial[step], el = $('prompt');
   $('promptTitle').textContent = t.t;
@@ -130,7 +155,7 @@ function showPrompt() {
 
 function updateHUD() {
   const got = orbs.filter(o => o.got).length;
-  $('stats').textContent = `ORBS ${got}/${orbs.length}   FALLS ${deaths}   TIME ${time.toFixed(1)}s`;
+  $('stats').textContent = (switches.length ? `SWITCH ${sw ? 'ON' : 'OFF'}   ` : '') + `ORBS ${got}/${orbs.length}   FALLS ${deaths}   TIME ${time.toFixed(1)}s`;
   $('progress').style.width = Math.min(100, P.x / portal.x * 100) + '%';
 }
 
@@ -198,8 +223,13 @@ function draw() {
 
   // platforms
   for (const p of plats) {
-    const col = p.move ? '#f9a825' : '#05d9e8';
-    ctx.fillStyle = '#120530'; ctx.fillRect(p.x, p.y, p.w, p.h);
+    const col = p.solid === 'on' ? '#ff2a6d' : p.solid === 'off' ? '#39ff14' : p.move ? '#f9a825' : '#05d9e8';
+    if (!solidNow(p)) { // ghost outline
+      ctx.setLineDash([8, 8]); ctx.strokeStyle = col; ctx.globalAlpha = 0.3; ctx.lineWidth = 2;
+      ctx.strokeRect(p.x, p.y, p.w, p.h); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      continue;
+    }
+    ctx.fillStyle = p.solid ? (p.solid === 'on' ? '#3a0820' : '#0a2a0a') : '#120530'; ctx.fillRect(p.x, p.y, p.w, p.h);
     glow(col, 18); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.strokeRect(p.x, p.y, p.w, p.h);
     if (p.move) { // movement rail
       ctx.shadowBlur = 0; ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(249,168,37,0.35)'; ctx.lineWidth = 2;
@@ -217,6 +247,20 @@ function draw() {
     ctx.fillRect(ck.x, ck.y - 70, 4, 70); ctx.fillRect(ck.x + 4, ck.y - 70, 22, 14);
     ctx.shadowBlur = 0;
   });
+
+  // switches
+  for (const s of switches) {
+    const col = sw ? '#ff2a6d' : '#39ff14';
+    ctx.fillStyle = '#222'; ctx.fillRect(s.x - 20, s.y - 10, 40, 10);
+    glow(col, 20); ctx.fillStyle = col;
+    ctx.save(); ctx.translate(s.x, s.y - 10); ctx.rotate(sw ? 0.5 : -0.5);
+    ctx.fillRect(-3, -28, 6, 28); ctx.beginPath(); ctx.arc(0, -30, 7, 0, 7); ctx.fill(); ctx.restore();
+    ctx.shadowBlur = 0;
+    if (s.near) {
+      ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Segoe UI'; ctx.textAlign = 'center';
+      ctx.fillText('[E]', s.x, s.y - 55 + Math.sin(time * 6) * 3);
+    }
+  }
 
   // orbs
   for (const o of orbs) if (!o.got) {
@@ -238,6 +282,8 @@ function draw() {
   particles.forEach(p => { ctx.globalAlpha = p.l / 0.6; ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, 4, 4); });
   ctx.globalAlpha = 1;
   ctx.restore();
+
+  if (flash > 0) { ctx.fillStyle = sw ? `rgba(255,42,109,${flash * 0.2})` : `rgba(57,255,20,${flash * 0.2})`; ctx.fillRect(0, 0, W, H); }
 }
 
 // ---------- Loop ----------
