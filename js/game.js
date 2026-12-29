@@ -162,7 +162,20 @@ function update(dt) {
     }
   }
   for (const h of hz) {
-    if (hzActive(h) && P.x + 4 < h.x + h.w && P.x + P.w - 4 > h.x && P.y + 4 < h.y + h.h && P.y + P.h - 2 > h.y) {
+    if (!hzActive(h)) continue;
+    let hit = false;
+    if (h.spin) {
+      const px = P.x + P.w / 2, py = P.y + P.h / 2, arms = h.spin.arms || 2;
+      for (let i = 0; i < arms; i++) {
+        const a = time * h.spin.speed + (h.spin.phase || 0) + i * Math.PI * 2 / arms;
+        const dx = Math.cos(a) * h.spin.r, dy = Math.sin(a) * h.spin.r;
+        const t = Math.max(0, Math.min(1, ((px - h.x) * dx + (py - h.y) * dy) / (h.spin.r * h.spin.r)));
+        if (Math.hypot(px - (h.x + dx * t), py - (h.y + dy * t)) < 18) { hit = true; break; }
+      }
+    } else if (P.x + 4 < h.x + h.w && P.x + P.w - 4 > h.x && P.y + 4 < h.y + h.h && P.y + P.h - 2 > h.y) {
+      hit = true;
+    }
+    if (hit) {
       burst(P.x + 16, P.y + 20, '#fff6a0', 40); flash = 1; flashCol = '#fff6a0';
       respawn(); break;
     }
@@ -463,6 +476,7 @@ function draw() {
 }
 
 function drawBarrier(h) {
+  if (h.spin) return drawSpinner(h);
   const on = hzActive(h), col = CH[h.ch] || '#ffd60a', vert = h.h >= h.w;
   // emitter posts
   ctx.fillStyle = '#333'; ctx.strokeStyle = col; ctx.lineWidth = 2;
@@ -488,6 +502,41 @@ function drawBarrier(h) {
 }
 
 // background machinery (Electric Factory)
+function drawSpinner(h) {
+  const on = hzActive(h), col = CH[h.ch] || '#ff6b35', arms = h.spin.arms || 2;
+  const base = time * h.spin.speed + (h.spin.phase || 0);
+  for (let i = 0; i < arms; i++) {
+    const a = base + i * Math.PI * 2 / arms;
+    const ex = h.x + Math.cos(a) * h.spin.r, ey = h.y + Math.sin(a) * h.spin.r;
+    if (!on) {
+      ctx.setLineDash([5, 6]); ctx.strokeStyle = col;
+      ctx.globalAlpha = hzWarn(h) && Math.floor(time * 20) % 2 ? 0.8 : 0.2;
+      ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(h.x, h.y); ctx.lineTo(ex, ey); ctx.stroke();
+      ctx.setLineDash([]); ctx.globalAlpha = 1;
+      continue;
+    }
+    glow(col, 22);
+    for (let b = 0; b < 2; b++) {
+      ctx.strokeStyle = b ? col : '#ffffff'; ctx.lineWidth = b ? 7 : 2; ctx.beginPath();
+      const n = Math.max(3, Math.floor(h.spin.r / 20));
+      for (let k = 0; k <= n; k++) {
+        const t = k / n, j = k === 0 || k === n ? 0 : (Math.random() - 0.5) * 6;
+        const px = h.x + Math.cos(a) * h.spin.r * t - Math.sin(a) * j;
+        const py = h.y + Math.sin(a) * h.spin.r * t + Math.cos(a) * j;
+        if (k === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, 5, 0, 7); ctx.fill();
+  }
+  // central hub
+  glow(col, on ? 18 : 4);
+  ctx.fillStyle = '#222'; ctx.strokeStyle = col; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(h.x, h.y, 14, 0, 7); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = on ? col : '#444'; ctx.beginPath(); ctx.arc(h.x, h.y, 5, 0, 7); ctx.fill();
+  ctx.shadowBlur = 0;
+}
+
 function drawGears(c) {
   ctx.save(); ctx.strokeStyle = 'rgba(255,214,10,0.12)'; ctx.lineWidth = 6;
   for (let i = 0; i < 7; i++) {

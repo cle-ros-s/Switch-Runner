@@ -346,4 +346,55 @@ const PHASES = [
     orbs: [[915,500],[1175,460],[1435,500],[2110,500],[3115,440],[3355,340],[3595,240],[4500,540],[5000,540],[5600,480],[5870,440]],
     portal: { x: 6300, y: G - 120, requires: ['B'] },
   },
+  {
+    // spin: { r, speed, arms?, phase? }  rotating electric blades around (x, y)
+    //   speed > 0 clockwise, < 0 counter-clockwise; arms defaults to 2
+    level: 1,
+    name: 'PHASE 9 — ROTATING OBSTACLES',
+    desc: 'Spinning sweepers, turbines and switch-controlled rotors',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 1750, h: 200 },
+      // B: floating platforms between counter-rotating turbines
+      { x: 1900, y: 540, w: 150,  h: 24 },
+      { x: 2220, y: 480, w: 150,  h: 24 },
+      { x: 2540, y: 540, w: 150,  h: 24 },
+      { x: 2840, y: G,   w: 650,  h: 200 },
+      // C: timed rotor bridge
+      { x: 3630, y: 540, w: 140,  h: 24 },
+      { x: 3920, y: 500, w: 140,  h: 24 },
+      { x: 4210, y: 540, w: 140,  h: 24 },
+      { x: 4480, y: G,   w: 420,  h: 200 },
+      // D: moving platform past a slow rotor to the exit
+      { x: 5020, y: 540, w: 130,  h: 24, move: { dx: 320, dy: 0, speed: 1.0 } },
+      { x: 5600, y: G,   w: 550,  h: 200 },
+    ],
+    hazards: [
+      // A: single sweeper + 2-arm bar on the runway
+      { x: 650,  y: 470, spin: { r: 120, speed: 1.6, arms: 1 } },
+      { x: 1180, y: 455, spin: { r: 130, speed: -1.4, arms: 2 } },
+      { x: 1500, y: 455, spin: { r: 130, speed: 1.4, arms: 2, phase: Math.PI / 2 } },
+      // B: 4-arm turbines over the gaps
+      { x: 2135, y: 430, spin: { r: 120, speed: 1.1, arms: 4 } },
+      { x: 2455, y: 430, spin: { r: 120, speed: -1.1, arms: 4, phase: Math.PI / 4 } },
+      // C: fast rotors powered down by the timed red switch
+      { x: 3780, y: 470, spin: { r: 135, speed: 2.4, arms: 4 }, ch: 'R' },
+      { x: 4070, y: 450, spin: { r: 135, speed: -2.4, arms: 4 }, ch: 'R' },
+      // D: final slow rotor over the moving platform
+      { x: 5250, y: 390, spin: { r: 145, speed: 1.2, arms: 2 } },
+    ],
+    switches: [
+      { x: 3280, y: G, ch: 'R', timer: 6 },
+    ],
+    tutorial: [
+      { x: 0,    t: 'ROTATING OBSTACLES', s: 'Watch the spinning beam — jump over it as it sweeps past' },
+      { x: 960,  t: 'DOUBLE BLADES',      s: 'Two-arm rotors spin in opposite directions — time your run' },
+      { x: 1750, t: 'TURBINE GAPS',       s: 'Four-arm turbines guard the gaps — leap when the blades clear' },
+      { x: 2950, t: 'KILL THE ROTORS',    s: 'Hit the timed RED switch to shut down the fast rotors for 6 seconds' },
+      { x: 4520, t: 'FINAL CROSSING',     s: 'Ride the moving platform under the rotor to reach the exit' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1680, y: G }, { x: 2900, y: G }, { x: 4550, y: G }],
+    orbs: [[650,540],[1180,540],[1500,540],[1975,480],[2295,420],[2615,480],[3700,480],[3990,440],[4280,480],[5250,470],[5780,540]],
+    portal: { x: 5950, y: G - 120 },
+  },
 ];
