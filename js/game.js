@@ -170,6 +170,10 @@ function update(dt) {
   if (P.x < 0) P.x = 0;
   // crumbling platforms
   for (const p of plats) {
+    if (p.invis) {
+      if (P.on === p) p.reveal = 1.8;
+      else if (p.reveal > 0) p.reveal = Math.max(0, p.reveal - dt);
+    }
     if (!p.crumble) continue;
     if (P.on === p && p.ct == null && !(p.gone > 0)) p.ct = typeof p.crumble === 'number' ? p.crumble : CRUMBLE_TIME;
     if (p.ct != null && (p.ct -= dt) <= 0) {
@@ -444,6 +448,29 @@ function draw() {
     if (!solidNow(p)) { // ghost outline
       ctx.setLineDash([8, 8]); ctx.strokeStyle = col; ctx.globalAlpha = 0.3; ctx.lineWidth = 2;
       ctx.strokeRect(p.x, p.y, p.w, p.h); ctx.setLineDash([]); ctx.globalAlpha = 1;
+      continue;
+    }
+    if (p.invis) {
+      const dist = Math.hypot(P.x + P.w / 2 - (p.x + p.w / 2), P.y + P.h / 2 - (p.y + p.h / 2));
+      const nearA = Math.max(0, 1 - dist / 210);
+      const scanA = (time % 2.8) < 0.45 ? 0.55 * Math.sin(((time % 2.8) / 0.45) * Math.PI) : 0;
+      const a = Math.min(1, Math.max(nearA, (p.reveal || 0) / 1.8, scanA));
+      // faint corner brackets as permanent visual hint
+      ctx.strokeStyle = 'rgba(0,245,212,0.35)'; ctx.lineWidth = 2;
+      const m = 8;
+      ctx.beginPath();
+      ctx.moveTo(p.x, p.y + m); ctx.lineTo(p.x, p.y); ctx.lineTo(p.x + m, p.y);
+      ctx.moveTo(p.x + p.w - m, p.y); ctx.lineTo(p.x + p.w, p.y); ctx.lineTo(p.x + p.w, p.y + m);
+      ctx.moveTo(p.x, p.y + p.h - m); ctx.lineTo(p.x, p.y + p.h); ctx.lineTo(p.x + m, p.y + p.h);
+      ctx.moveTo(p.x + p.w - m, p.y + p.h); ctx.lineTo(p.x + p.w, p.y + p.h); ctx.lineTo(p.x + p.w, p.y + p.h - m);
+      ctx.stroke();
+      if (a > 0.02) {
+        ctx.globalAlpha = a;
+        ctx.fillStyle = 'rgba(0,245,212,0.18)'; ctx.fillRect(p.x, p.y, p.w, p.h);
+        glow('#00f5d4', 16 * a); ctx.strokeStyle = '#00f5d4'; ctx.lineWidth = 2.5;
+        ctx.strokeRect(p.x, p.y, p.w, p.h);
+        ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+      }
       continue;
     }
     ctx.fillStyle = p.ch && CH[p.ch] ? CH[p.ch] + '33' : p.solid ? (p.solid === 'on' ? '#3a0820' : '#0a2a0a') : '#120530';

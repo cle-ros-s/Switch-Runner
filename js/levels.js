@@ -793,4 +793,49 @@ const PHASES = [
     orbs: [[320,540],[1080,540],[1990,240],[2740,540],[3720,360],[4420,140],[4820,540],[5680,540]],
     portal: { x: 5840, y: G - 120 },
   },
+  {
+    // invis: true -> holographic platform: faint corner hints, periodic radar scan,
+    //                shimmers when nearby and lights up on landing
+    level: 3,
+    doubleJump: true,
+    gravityFlip: true,
+    name: 'PHASE 18 — INVISIBLE PLATFORMS',
+    desc: 'Follow holographic hints and radar pulses across hidden paths',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 520, h: 200 },
+      // A: introductory invisible stepping stones (with orbs as breadcrumbs)
+      { x: 680,  y: 550, w: 140, h: 24, invis: true },
+      { x: 960,  y: 500, w: 140, h: 24, invis: true },
+      { x: 1240, y: 550, w: 140, h: 24, invis: true },
+      { x: 1520, y: G,   w: 440, h: 200 },
+      // B: invisible ceiling run (flip gravity!)
+      { x: 2100, y: 120, w: 320, h: 28, invis: true },
+      { x: 2580, y: 120, w: 320, h: 28, invis: true },
+      { x: 3020, y: G,   w: 440, h: 200 },
+      // C: invisible staircase with a sweeping laser
+      { x: 3620, y: 500, w: 130, h: 24, invis: true },
+      { x: 3920, y: 390, w: 130, h: 24, invis: true },
+      { x: 4220, y: 280, w: 150, h: 24, invis: true },
+      { x: 4520, y: 280, w: 320, h: 24 },
+      // D: final hidden gap + portal warp to exit
+      { x: 5020, y: 360, w: 140, h: 24, invis: true },
+      { x: 5340, y: 440, w: 140, h: 24, invis: true },
+      { x: 5660, y: G,   w: 540, h: 200 },
+    ],
+    hazards: [
+      { x: 2460, y: 150, w: 20, h: 90 },
+      { x: 3985, y: 120, laser: { a: Math.PI / 2, len: 290, sweep: { arc: 0.55, speed: 1.3 } } },
+      { x: 5180, y: 320, bot: { range: 260, speed: 150, fly: true } },
+    ],
+    tutorial: [
+      { x: 0,    t: 'INVISIBLE PLATFORMS', s: 'Watch the faint corner markers and radar pulses — platforms glow when you get close' },
+      { x: 1540, t: 'HIDDEN CEILINGS',     s: 'Flip gravity to walk across the invisible lab ceilings above' },
+      { x: 3040, t: 'SCAN & CLIMB',        s: 'Wait for the radar pulse, then double jump up past the sweeping laser' },
+      { x: 4540, t: 'BLIND FAITH',         s: 'Dodge the drone across the last two hidden platforms to reach the exit' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1580, y: G }, { x: 3080, y: G }, { x: 4580, y: 280 }],
+    orbs: [[750,490],[1030,440],[1310,490],[2260,200],[2740,200],[3685,440],[3985,330],[4295,220],[5090,300],[5410,380]],
+    portal: { x: 6020, y: G - 120 },
+  },
 ];
