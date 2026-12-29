@@ -1,170 +1,55 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<title>Switch Runner – Level 1: Neon Training Zone</title>
-<style>
-  html,body{margin:0;height:100%;background:#05010f;overflow:hidden;font-family:'Segoe UI',Arial,sans-serif}
-  canvas{display:block;margin:0 auto;background:#05010f}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Switch Runner – Level 1: Neon Training Zone</title>
+  <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-<canvas id="c"></canvas>
-<script>
-const cv = document.getElementById('c'), ctx = cv.getContext('2d');
-const W = 1280, H = 720;
-function resize(){ const s=Math.min(innerWidth/W, innerHeight/H); cv.width=W; cv.height=H; cv.style.width=W*s+'px'; cv.style.height=H*s+'px'; cv.style.marginTop=(innerHeight-H*s)/2+'px'; }
-addEventListener('resize', resize); resize();
+  <div id="wrap">
+    <canvas id="game" width="1280" height="720"></canvas>
 
-// ---------- Input ----------
-const keys = {}, pressed = {};
-addEventListener('keydown', e => { if(!keys[e.code]) pressed[e.code]=true; keys[e.code]=true; if(['Space','ArrowUp','ArrowDown'].includes(e.code)) e.preventDefault(); });
-addEventListener('keyup', e => keys[e.code]=false);
-const left  = () => keys.ArrowLeft || keys.KeyA;
-const right = () => keys.ArrowRight || keys.KeyD;
-const jumpHeld = () => keys.Space || keys.ArrowUp || keys.KeyW;
-const jumpPressed = () => pressed.Space || pressed.ArrowUp || pressed.KeyW;
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-left">
+        <div class="lvl">LEVEL 1 · NEON TRAINING ZONE</div>
+        <div id="phaseName" class="phase"></div>
+      </div>
+      <div class="hud-right">
+        <div id="stats"></div>
+        <div class="bar"><div id="progress"></div></div>
+      </div>
+    </div>
 
-// ---------- Physics constants ----------
-const GRAV = 2200, MOVE = 420, ACCEL = 3200, FRICTION = 2800, JUMP_V = 820, COYOTE = 0.1, BUFFER = 0.12;
-const GROUND = 600;
+    <!-- Tutorial prompt -->
+    <div id="prompt" class="hidden">
+      <div id="promptTitle"></div>
+      <div id="promptText"></div>
+      <div id="promptStep"></div>
+    </div>
 
-// ---------- Level 1 / Phase 1 layout ----------
-// platforms: [x, y, w, h]
-const platforms = [
-  [0, GROUND, 1400, 200],          // start runway
-  [1560, GROUND, 700, 200],        // after gap 1
-  [2420, GROUND, 400, 200],        // after gap 2
-  [2600, 480, 180, 24],            // step
-  [2900, GROUND, 900, 200],
-  [3050, 470, 160, 24], [3300, 360, 160, 24], [3550, 250, 220, 24], // staircase
-  [3900, GROUND, 300, 200],
-  [4350, GROUND, 900, 200],        // final runway
-];
-const tutorial = [ // trigger x, title, subtitle
-  { x: 0,    t: 'MOVE',        s: 'Use  A / D  or  ← / →  to run' },
-  { x: 1050, t: 'JUMP',        s: 'Press  SPACE / W / ↑  to jump the gap' },
-  { x: 2200, t: 'HIGH JUMP',   s: 'Hold jump longer to go higher — tap for short hops' },
-  { x: 2950, t: 'CLIMB',       s: 'Chain jumps up the platforms' },
-  { x: 3800, t: 'LONG JUMP',   s: 'Build speed, then jump at the edge' },
-  { x: 4500, t: 'EXIT PORTAL', s: 'Reach the portal to complete Phase 1' },
-];
-const checkpoints = [80, 1600, 2950, 3950, 4400];
-const orbs = [[700,540],[1480,470],[2000,540],[2700,420],[3130,410],[3380,300],[3660,190],[4060,450],[4800,540]].map(([x,y])=>({x,y,got:false}));
-const portal = { x: 5050, y: GROUND - 120, w: 70, h: 120 };
+    <!-- Main menu -->
+    <div id="menu" class="overlay">
+      <h1>SWITCH RUNNER</h1>
+      <h2>LEVEL 1 · NEON TRAINING ZONE</h2>
+      <div id="phaseList"></div>
+      <p class="hint">A / D or ← / → to move · SPACE / W / ↑ to jump · ESC for menu</p>
+    </div>
 
-// ---------- State ----------
-const P = { x: 80, y: GROUND-40, w: 32, h: 40, vx: 0, vy: 0, ground: false, coyote: 0, buffer: 0, face: 1 };
-let cam = 0, cp = 0, step = 0, stepT = 0, deaths = 0, time = 0, done = false, trail = [], particles = [];
+    <!-- Phase complete -->
+    <div id="complete" class="overlay hidden">
+      <h1 id="completeTitle">PHASE COMPLETE</h1>
+      <p id="completeStats"></p>
+      <div class="buttons">
+        <button id="btnNext" class="btn">NEXT PHASE ▶</button>
+        <button id="btnRetry" class="btn alt">RETRY</button>
+        <button id="btnMenu" class="btn alt">MENU</button>
+      </div>
+    </div>
+  </div>
 
-function respawn(){ deaths++; burst(P.x+16, P.y+20, '#ff2a6d', 30); P.x = checkpoints[cp]; P.y = GROUND-80; P.vx = P.vy = 0; }
-function burst(x,y,col,n){ for(let i=0;i<n;i++){ const a=Math.random()*Math.PI*2, s=100+Math.random()*300; particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:0.6,col}); } }
-
-function collide(axis){
-  for(const [x,y,w,h] of platforms){
-    if(P.x < x+w && P.x+P.w > x && P.y < y+h && P.y+P.h > y){
-      if(axis==='x'){ P.x = P.vx>0 ? x-P.w : x+w; P.vx = 0; }
-      else { if(P.vy>0){ P.y = y-P.h; P.ground = true; } else P.y = y+h; P.vy = 0; }
-    }
-  }
-}
-
-function update(dt){
-  if(done){ if(pressed.Enter||pressed.KeyR) location.reload(); return; }
-  time += dt;
-  // horizontal
-  const dir = (right()?1:0) - (left()?1:0);
-  if(dir){ P.vx += dir*ACCEL*dt; P.vx = Math.max(-MOVE, Math.min(MOVE, P.vx)); P.face = dir; }
-  else { const f = FRICTION*dt; P.vx = Math.abs(P.vx)<=f ? 0 : P.vx - Math.sign(P.vx)*f; }
-  // jump (coyote + buffer + variable height)
-  P.coyote = P.ground ? COYOTE : P.coyote - dt;
-  P.buffer = jumpPressed() ? BUFFER : P.buffer - dt;
-  if(P.buffer>0 && P.coyote>0){ P.vy = -JUMP_V; P.buffer = P.coyote = 0; burst(P.x+16,P.y+40,'#05d9e8',10); }
-  if(!jumpHeld() && P.vy<0) P.vy += GRAV*1.6*dt;
-  P.vy = Math.min(P.vy + GRAV*dt, 1400);
-  P.x += P.vx*dt; collide('x');
-  P.ground = false; P.y += P.vy*dt; collide('y');
-  if(P.x<0) P.x=0;
-  if(P.y > H+100) respawn();
-  // checkpoints / tutorial / orbs
-  checkpoints.forEach((c,i)=>{ if(P.x>=c && i>cp){ cp=i; burst(c,GROUND-40,'#39ff14',20); } });
-  if(step < tutorial.length-1 && P.x >= tutorial[step+1].x){ step++; stepT = 0; }
-  stepT += dt;
-  for(const o of orbs) if(!o.got && Math.hypot(P.x+16-o.x, P.y+20-o.y) < 30){ o.got=true; burst(o.x,o.y,'#f9f871',15); }
-  if(P.x+P.w>portal.x && P.x<portal.x+portal.w && P.y+P.h>portal.y){ done = true; burst(portal.x+35,portal.y+60,'#d300c5',80); }
-  // fx
-  trail.push({x:P.x,y:P.y}); if(trail.length>10) trail.shift();
-  particles = particles.filter(p=>(p.l-=dt)>0); particles.forEach(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=600*dt;});
-  cam += ((P.x - W*0.35) - cam) * Math.min(1, dt*6); cam = Math.max(0, cam);
-}
-
-// ---------- Render ----------
-function glow(col, b){ ctx.shadowColor = col; ctx.shadowBlur = b; }
-function draw(){
-  ctx.shadowBlur = 0;
-  const g = ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,'#0b0221'); g.addColorStop(1,'#1a0433');
-  ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
-  // parallax grid
-  ctx.strokeStyle = 'rgba(211,0,197,0.15)'; ctx.lineWidth = 1;
-  const off = -(cam*0.3)%60;
-  for(let x=off;x<W;x+=60){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
-  for(let y=0;y<H;y+=60){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-
-  ctx.save(); ctx.translate(-cam, 0);
-  // platforms
-  for(const [x,y,w,h] of platforms){
-    ctx.fillStyle = '#120530'; ctx.fillRect(x,y,w,h);
-    glow('#05d9e8',18); ctx.strokeStyle='#05d9e8'; ctx.lineWidth=3; ctx.strokeRect(x,y,w,h); ctx.shadowBlur=0;
-  }
-  // checkpoints
-  checkpoints.forEach((c,i)=>{ if(!i) return; const on=i<=cp; glow(on?'#39ff14':'#555',on?15:0);
-    ctx.fillStyle=on?'#39ff14':'#444'; ctx.fillRect(c,GROUND-70,4,70); ctx.fillRect(c+4,GROUND-70,22,14); ctx.shadowBlur=0; });
-  // orbs
-  for(const o of orbs) if(!o.got){ glow('#f9f871',20); ctx.fillStyle='#f9f871'; ctx.beginPath(); ctx.arc(o.x,o.y+Math.sin(time*4+o.x)*5,8,0,7); ctx.fill(); }
-  // portal
-  glow('#d300c5',40); ctx.strokeStyle='#d300c5'; ctx.lineWidth=5;
-  ctx.beginPath(); ctx.ellipse(portal.x+35,portal.y+60,30+Math.sin(time*5)*4,60,0,0,7); ctx.stroke();
-  ctx.fillStyle='rgba(211,0,197,0.25)'; ctx.fill(); ctx.shadowBlur=0;
-  // trail + player
-  trail.forEach((t,i)=>{ ctx.fillStyle=`rgba(5,217,232,${i/40})`; ctx.fillRect(t.x,t.y,P.w,P.h); });
-  glow('#05d9e8',25); ctx.fillStyle='#05d9e8'; ctx.fillRect(P.x,P.y,P.w,P.h);
-  ctx.shadowBlur=0; ctx.fillStyle='#0b0221'; ctx.fillRect(P.x+(P.face>0?20:6),P.y+10,6,6);
-  // particles
-  particles.forEach(p=>{ ctx.globalAlpha=p.l/0.6; ctx.fillStyle=p.col; ctx.fillRect(p.x,p.y,4,4); }); ctx.globalAlpha=1;
-  ctx.restore();
-
-  // HUD
-  ctx.textAlign='left'; glow('#d300c5',10); ctx.fillStyle='#ff6ef7'; ctx.font='bold 20px Segoe UI';
-  ctx.fillText('LEVEL 1 · NEON TRAINING ZONE', 24, 36);
-  ctx.fillStyle='#05d9e8'; ctx.font='16px Segoe UI'; ctx.fillText('PHASE 1 — BASIC MOVEMENT', 24, 60);
-  ctx.textAlign='right'; ctx.fillStyle='#f9f871';
-  ctx.fillText(`ORBS ${orbs.filter(o=>o.got).length}/${orbs.length}   FALLS ${deaths}   TIME ${time.toFixed(1)}s`, W-24, 36);
-  // progress bar
-  const prog = Math.min(1, P.x/portal.x); ctx.shadowBlur=0;
-  ctx.fillStyle='#222'; ctx.fillRect(W-324,48,300,6); ctx.fillStyle='#05d9e8'; ctx.fillRect(W-324,48,300*prog,6);
-
-  // tutorial prompt
-  if(!done){
-    const tp = tutorial[step], a = Math.min(1, stepT*3);
-    ctx.globalAlpha=a; ctx.textAlign='center';
-    ctx.fillStyle='rgba(5,1,15,0.7)'; ctx.fillRect(W/2-320,100,640,90);
-    glow('#05d9e8',12); ctx.strokeStyle='#05d9e8'; ctx.lineWidth=2; ctx.strokeRect(W/2-320,100,640,90);
-    ctx.fillStyle='#fff'; ctx.font='bold 32px Segoe UI'; ctx.fillText(tp.t, W/2, 140);
-    ctx.shadowBlur=0; ctx.fillStyle='#9ef6ff'; ctx.font='18px Segoe UI'; ctx.fillText(tp.s, W/2, 172);
-    ctx.font='13px Segoe UI'; ctx.fillStyle='#888'; ctx.fillText(`STEP ${step+1} / ${tutorial.length}`, W/2, 210);
-    ctx.globalAlpha=1;
-  } else {
-    ctx.fillStyle='rgba(5,1,15,0.8)'; ctx.fillRect(0,0,W,H); ctx.textAlign='center';
-    glow('#d300c5',30); ctx.fillStyle='#ff6ef7'; ctx.font='bold 56px Segoe UI'; ctx.fillText('PHASE 1 COMPLETE', W/2, H/2-40);
-    glow('#05d9e8',15); ctx.fillStyle='#05d9e8'; ctx.font='22px Segoe UI';
-    ctx.fillText(`Time ${time.toFixed(2)}s   ·   Orbs ${orbs.filter(o=>o.got).length}/${orbs.length}   ·   Falls ${deaths}`, W/2, H/2+10);
-    ctx.shadowBlur=0; ctx.fillStyle='#aaa'; ctx.font='18px Segoe UI'; ctx.fillText('Next: Phase 2 — Gravity Switch   ·   Press ENTER to replay', W/2, H/2+60);
-  }
-}
-
-let last = performance.now();
-function loop(now){ const dt = Math.min(0.033,(now-last)/1000); last = now; update(dt); draw(); for(const k in pressed) delete pressed[k]; requestAnimationFrame(loop); }
-requestAnimationFrame(loop);
-</script>
+  <script src="js/levels.js"></script>
+  <script src="js/game.js"></script>
 </body>
 </html>

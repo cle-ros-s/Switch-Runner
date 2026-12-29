@@ -1,0 +1,252 @@
+// ===== Switch Runner engine =====
+const cv = document.getElementById('game'), ctx = cv.getContext('2d');
+const W = cv.width, H = cv.height;
+const $ = id => document.getElementById(id);
+
+// ---------- Input ----------
+const keys = {}, pressed = {};
+addEventListener('keydown', e => {
+  if (!keys[e.code]) pressed[e.code] = true;
+  keys[e.code] = true;
+  if (['Space', 'ArrowUp', 'ArrowDown'].includes(e.code)) e.preventDefault();
+});
+addEventListener('keyup', e => keys[e.code] = false);
+const left = () => keys.ArrowLeft || keys.KeyA;
+const right = () => keys.ArrowRight || keys.KeyD;
+const jumpHeld = () => keys.Space || keys.ArrowUp || keys.KeyW;
+const jumpPressed = () => pressed.Space || pressed.ArrowUp || pressed.KeyW;
+
+// ---------- Physics ----------
+const GRAV = 2200, MOVE = 420, ACCEL = 3200, FRICTION = 2800, JUMP_V = 820, COYOTE = 0.1, BUFFER = 0.12;
+
+// ---------- State ----------
+let L, phaseIdx = 0, mode = 'menu';
+let P, plats, orbs, cam, cp, step, deaths, time, trail, particles, portal;
+
+function loadPhase(i) {
+  phaseIdx = i; L = PHASES[i];
+  plats = L.platforms.map(p => ({ ...p, bx: p.x, by: p.y, dx: 0, dy: 0 }));
+  orbs = L.orbs.map(([x, y]) => ({ x, y, got: false }));
+  portal = { x: L.portal.x, y: L.portal.y, w: 70, h: 120 };
+  P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, face: 1 };
+  cam = 0; cp = 0; step = -1; deaths = 0; time = 0; trail = []; particles = [];
+  $('phaseName').textContent = L.name;
+  show('menu', false); show('complete', false); show('hud', true);
+  mode = 'play';
+}
+
+function show(id, on) { $(id).classList.toggle('hidden', !on); }
+
+function respawn() {
+  deaths++;
+  burst(P.x + 16, P.y + 20, '#ff2a6d', 30);
+  const c = L.checkpoints[cp];
+  P.x = c.x; P.y = c.y - P.h - 20; P.vx = P.vy = 0; P.on = null;
+}
+
+function burst(x, y, col, n) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = 100 + Math.random() * 300;
+    particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, l: 0.6, col });
+  }
+}
+
+function collide(axis) {
+  for (const p of plats) {
+    if (P.x < p.x + p.w && P.x + P.w > p.x && P.y < p.y + p.h && P.y + P.h > p.y) {
+      if (axis === 'x') { P.x = P.vx > 0 ? p.x - P.w : p.x + p.w; P.vx = 0; }
+      else if (P.vy >= 0) { P.y = p.y - P.h; P.ground = true; P.on = p; P.vy = 0; }
+      else { P.y = p.y + p.h; P.vy = 0; }
+    }
+  }
+}
+
+// ---------- Update ----------
+function update(dt) {
+  if (mode !== 'play') return;
+  if (pressed.Escape) return toMenu();
+  time += dt;
+
+  // moving platforms (and carry the rider)
+  for (const p of plats) {
+    if (!p.move) continue;
+    const k = (Math.sin(time * p.move.speed) + 1) / 2;
+    const nx = p.bx + p.move.dx * k, ny = p.by + p.move.dy * k;
+    p.dx = nx - p.x; p.dy = ny - p.y; p.x = nx; p.y = ny;
+  }
+  if (P.on && P.on.move) { P.x += P.on.dx; P.y += P.on.dy; }
+
+  // horizontal
+  const dir = (right() ? 1 : 0) - (left() ? 1 : 0);
+  if (dir) { P.vx = Math.max(-MOVE, Math.min(MOVE, P.vx + dir * ACCEL * dt)); P.face = dir; }
+  else { const f = FRICTION * dt; P.vx = Math.abs(P.vx) <= f ? 0 : P.vx - Math.sign(P.vx) * f; }
+
+  // jump: coyote time + input buffer + variable height
+  P.coyote = P.ground ? COYOTE : P.coyote - dt;
+  P.buffer = jumpPressed() ? BUFFER : P.buffer - dt;
+  if (P.buffer > 0 && P.coyote > 0) {
+    P.vy = -JUMP_V; P.buffer = P.coyote = 0; P.on = null;
+    burst(P.x + 16, P.y + 40, '#05d9e8', 10);
+  }
+  if (!jumpHeld() && P.vy < 0) P.vy += GRAV * 1.6 * dt;
+  P.vy = Math.min(P.vy + GRAV * dt, 1400);
+
+  P.x += P.vx * dt; collide('x');
+  P.ground = false; P.on = null;
+  P.y += P.vy * dt + 1; collide('y'); // +1 keeps contact with descending platforms
+  if (!P.ground) P.y -= 1;
+  if (P.x < 0) P.x = 0;
+  if (P.y > H + 100) respawn();
+
+  // checkpoints
+  L.checkpoints.forEach((c, i) => {
+    if (i > cp && P.x >= c.x && P.ground) { cp = i; burst(c.x, c.y - 40, '#39ff14', 20); }
+  });
+  // tutorial prompts
+  const ns = L.tutorial.reduce((a, t, i) => P.x >= t.x ? i : a, 0);
+  if (ns > step) { step = ns; showPrompt(); }
+  // orbs
+  for (const o of orbs) if (!o.got && Math.hypot(P.x + 16 - o.x, P.y + 20 - o.y) < 32) { o.got = true; burst(o.x, o.y, '#f9f871', 15); }
+  // portal
+  if (P.x + P.w > portal.x && P.x < portal.x + portal.w && P.y + P.h > portal.y) finish();
+
+  // fx + camera
+  trail.push({ x: P.x, y: P.y }); if (trail.length > 10) trail.shift();
+  particles = particles.filter(p => (p.l -= dt) > 0);
+  particles.forEach(p => { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 600 * dt; });
+  cam += ((P.x - W * 0.35) - cam) * Math.min(1, dt * 6); cam = Math.max(0, cam);
+
+  updateHUD();
+}
+
+function showPrompt() {
+  const t = L.tutorial[step], el = $('prompt');
+  $('promptTitle').textContent = t.t;
+  $('promptText').textContent = t.s;
+  $('promptStep').textContent = `STEP ${step + 1} / ${L.tutorial.length}`;
+  show('prompt', true);
+  el.style.animation = 'none'; void el.offsetWidth; el.style.animation = ''; // restart pop anim
+}
+
+function updateHUD() {
+  const got = orbs.filter(o => o.got).length;
+  $('stats').textContent = `ORBS ${got}/${orbs.length}   FALLS ${deaths}   TIME ${time.toFixed(1)}s`;
+  $('progress').style.width = Math.min(100, P.x / portal.x * 100) + '%';
+}
+
+function finish() {
+  mode = 'done';
+  burst(portal.x + 35, portal.y + 60, '#d300c5', 80);
+  const got = orbs.filter(o => o.got).length;
+  const best = JSON.parse(localStorage.getItem('sr_best') || '{}');
+  const isBest = !best[phaseIdx] || time < best[phaseIdx];
+  if (isBest) { best[phaseIdx] = time; localStorage.setItem('sr_best', JSON.stringify(best)); }
+  localStorage.setItem('sr_unlocked', Math.max(+localStorage.getItem('sr_unlocked') || 0, phaseIdx + 1));
+  $('completeTitle').textContent = `PHASE ${phaseIdx + 1} COMPLETE`;
+  $('completeStats').textContent = `Time ${time.toFixed(2)}s${isBest ? ' (NEW BEST!)' : ''}  ·  Orbs ${got}/${orbs.length}  ·  Falls ${deaths}`;
+  show('btnNext', phaseIdx < PHASES.length - 1);
+  show('prompt', false); show('complete', true);
+}
+
+// ---------- Menu ----------
+function toMenu() {
+  mode = 'menu';
+  show('hud', false); show('prompt', false); show('complete', false); show('menu', true);
+  const best = JSON.parse(localStorage.getItem('sr_best') || '{}');
+  const unlocked = +localStorage.getItem('sr_unlocked') || 0;
+  const list = $('phaseList'); list.innerHTML = '';
+  PHASES.forEach((ph, i) => {
+    const b = document.createElement('button');
+    const locked = i > unlocked;
+    b.className = 'btn' + (locked ? ' alt' : '');
+    b.disabled = locked;
+    b.innerHTML = `${locked ? '🔒 ' : ''}${ph.name}<small>${ph.desc}${best[i] ? ` · Best ${best[i].toFixed(2)}s` : ''}</small>`;
+    b.onclick = () => loadPhase(i);
+    list.appendChild(b);
+  });
+}
+$('btnNext').onclick = () => loadPhase(phaseIdx + 1);
+$('btnRetry').onclick = () => loadPhase(phaseIdx);
+$('btnMenu').onclick = toMenu;
+addEventListener('keydown', e => {
+  if (mode === 'done' && e.code === 'Enter') loadPhase(phaseIdx < PHASES.length - 1 ? phaseIdx + 1 : phaseIdx);
+  if (mode === 'done' && e.code === 'KeyR') loadPhase(phaseIdx);
+});
+
+// ---------- Render ----------
+function glow(col, b) { ctx.shadowColor = col; ctx.shadowBlur = b; }
+
+function draw() {
+  ctx.shadowBlur = 0;
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, '#0b0221'); g.addColorStop(1, '#1a0433');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+
+  // parallax grid
+  const c = cam || 0;
+  ctx.strokeStyle = 'rgba(211,0,197,0.15)'; ctx.lineWidth = 1;
+  for (let x = -(c * 0.3) % 60; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+  for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+  if (!L) return;
+
+  // void glow at bottom
+  const vg = ctx.createLinearGradient(0, H - 120, 0, H);
+  vg.addColorStop(0, 'rgba(255,42,109,0)'); vg.addColorStop(1, 'rgba(255,42,109,0.25)');
+  ctx.fillStyle = vg; ctx.fillRect(0, H - 120, W, 120);
+
+  ctx.save(); ctx.translate(-c, 0);
+
+  // platforms
+  for (const p of plats) {
+    const col = p.move ? '#f9a825' : '#05d9e8';
+    ctx.fillStyle = '#120530'; ctx.fillRect(p.x, p.y, p.w, p.h);
+    glow(col, 18); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.strokeRect(p.x, p.y, p.w, p.h);
+    if (p.move) { // movement rail
+      ctx.shadowBlur = 0; ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(249,168,37,0.35)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(p.bx + p.w / 2, p.by + 12); ctx.lineTo(p.bx + p.move.dx + p.w / 2, p.by + p.move.dy + 12); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.shadowBlur = 0;
+  }
+
+  // checkpoints
+  L.checkpoints.forEach((ck, i) => {
+    if (!i) return;
+    const on = i <= cp; glow(on ? '#39ff14' : '#555', on ? 15 : 0);
+    ctx.fillStyle = on ? '#39ff14' : '#444';
+    ctx.fillRect(ck.x, ck.y - 70, 4, 70); ctx.fillRect(ck.x + 4, ck.y - 70, 22, 14);
+    ctx.shadowBlur = 0;
+  });
+
+  // orbs
+  for (const o of orbs) if (!o.got) {
+    glow('#f9f871', 20); ctx.fillStyle = '#f9f871';
+    ctx.beginPath(); ctx.arc(o.x, o.y + Math.sin(time * 4 + o.x) * 5, 8, 0, 7); ctx.fill();
+  }
+
+  // portal
+  glow('#d300c5', 40); ctx.strokeStyle = '#d300c5'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(portal.x + 35, portal.y + 60, 30 + Math.sin(time * 5) * 4, 60, 0, 0, 7); ctx.stroke();
+  ctx.fillStyle = 'rgba(211,0,197,0.25)'; ctx.fill(); ctx.shadowBlur = 0;
+
+  // player
+  trail.forEach((t, i) => { ctx.fillStyle = `rgba(5,217,232,${i / 40})`; ctx.fillRect(t.x, t.y, P.w, P.h); });
+  glow('#05d9e8', 25); ctx.fillStyle = '#05d9e8'; ctx.fillRect(P.x, P.y, P.w, P.h);
+  ctx.shadowBlur = 0; ctx.fillStyle = '#0b0221'; ctx.fillRect(P.x + (P.face > 0 ? 20 : 6), P.y + 10, 6, 6);
+
+  // particles
+  particles.forEach(p => { ctx.globalAlpha = p.l / 0.6; ctx.fillStyle = p.col; ctx.fillRect(p.x, p.y, 4, 4); });
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
+// ---------- Loop ----------
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.033, (now - last) / 1000); last = now;
+  update(dt); draw();
+  for (const k in pressed) delete pressed[k];
+  requestAnimationFrame(loop);
+}
+toMenu();
+requestAnimationFrame(loop);
