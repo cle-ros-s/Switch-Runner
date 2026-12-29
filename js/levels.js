@@ -1000,4 +1000,58 @@ const PHASES = [
     orbs: [[730,450],[1050,420],[1370,420],[2215,460],[2515,380],[2815,300],[3630,210],[4050,210],[5225,370],[5530,360],[5845,420]],
     portal: { x: 6420, y: G - 120 },
   },
+  {
+    level: 4,
+    doubleJump: true,
+    gravityFlip: true,
+    name: 'PHASE 22 — LASER COMBINATIONS',
+    desc: 'Weave through crossfire grids, opposing sweepers and colour-locked laser walls',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      // A: crossfire corridor (floor + ceiling)
+      { x: 0,    y: G,   w: 1550, h: 200 },
+      { x: 350,  y: 120, w: 1100, h: 28 },
+      // B: opposing sweepers arena
+      { x: 1720, y: G,   w: 1150, h: 200 },
+      { x: 1780, y: 120, w: 1020, h: 28 },
+      // C: morphing platforms inside a pulsing laser grid
+      { x: 3040, y: 520, w: 170,  h: 24, morph: { w2: 80, speed: 2.2 } },
+      { x: 3380, y: 440, w: 170,  h: 24, morph: { w2: 80, speed: 2.2, phase: 1.5 } },
+      { x: 3720, y: 520, w: 170,  h: 24, morph: { w2: 80, speed: 2.2, phase: 3.0 } },
+      // D: switch-controlled laser matrix to exit
+      { x: 4060, y: G,   w: 1550, h: 200 },
+      { x: 4200, y: 120, w: 720,  h: 28 },
+    ],
+    hazards: [
+      // A: diagonal crossfire + horizontal beam
+      { x: 620,  y: 150, laser: { a: Math.PI / 3, len: 480 }, pulse: { on: 1.3, off: 1.3, offset: 0 } },
+      { x: 960,  y: 150, laser: { a: 2 * Math.PI / 3, len: 480 }, pulse: { on: 1.3, off: 1.3, offset: 0.65 } },
+      { x: 1380, y: G - 40, laser: { a: Math.PI, len: 440 }, pulse: { on: 1.3, off: 1.3, offset: 0.3 } },
+      // B: floor & ceiling opposing sweepers
+      { x: 2080, y: 150, laser: { a: Math.PI / 2, len: 430, sweep: { arc: 0.65, speed: 1.5 } } },
+      { x: 2360, y: G - 10, laser: { a: -Math.PI / 2, len: 430, sweep: { arc: 0.65, speed: 1.5, phase: Math.PI } } },
+      { x: 2620, y: 150, laser: { a: Math.PI / 2, len: 430, sweep: { arc: 0.65, speed: 1.6, phase: 1.0 } } },
+      // C: pulsing grid over morphing platforms
+      { x: 3290, y: 140, laser: { a: Math.PI / 2, len: 420 }, pulse: { on: 1.2, off: 1.4, offset: 0 } },
+      { x: 3630, y: 140, laser: { a: Math.PI / 2, len: 420 }, pulse: { on: 1.2, off: 1.4, offset: 0.7 } },
+      { x: 3940, y: 360, laser: { a: Math.PI, len: 920 }, pulse: { on: 1.1, off: 1.5, offset: 0.35 } },
+      // D: Red & Blue laser matrix + final sweeper
+      { x: 4680, y: 150, laser: { a: Math.PI / 2, len: 450 }, ch: 'R' },
+      { x: 4780, y: 150, laser: { a: Math.PI / 2, len: 450 }, ch: 'B' },
+      { x: 5160, y: 160, laser: { a: Math.PI / 2, len: 440, sweep: { arc: 0.65, speed: 1.7 } } },
+    ],
+    switches: [
+      { x: 4380, y: 148, ch: 'R', ceil: true },
+      { x: 4520, y: G,   ch: 'B' },
+    ],
+    tutorial: [
+      { x: 0,    t: 'LASER CROSSFIRE',   s: 'Diagonal and horizontal beams pulse in sequence — use double jump or gravity flip' },
+      { x: 1650, t: 'OPPOSING SWEEPERS', s: 'Floor and ceiling turrets sweep together — time your flips between them' },
+      { x: 2940, t: 'MORPHING GRID',     s: 'Land on shrinking platforms while dodging the pulsing laser grid' },
+      { x: 4080, t: 'LASER MATRIX',      s: 'Hit the ceiling RED switch and floor BLUE switch to drop the twin lasers' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1760, y: G }, { x: 3060, y: 520 }, { x: 4100, y: G }],
+    orbs: [[790,500],[1180,440],[2080,500],[2360,220],[2620,500],[3125,450],[3465,370],[3805,450],[4730,520],[5160,500]],
+    portal: { x: 5440, y: G - 120 },
+  },
 ];
