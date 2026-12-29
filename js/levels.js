@@ -600,4 +600,53 @@ const PHASES = [
     orbs: [[790,540],[1030,540],[2220,440],[2720,420],[3530,450],[4460,370],[4780,270],[5640,260],[6050,310]],
     portal: { x: 6580, y: 380 - 120 },
   },
+  {
+    // bot: { range, speed, fly?, phase? }  patrolling security robot or flying drone
+    level: 2,
+    doubleJump: true,
+    name: 'PHASE 14 — ENEMY ROBOTS',
+    desc: 'Evade patrol bots, flying drones and EMP-locked sentries',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 1750, h: 200 },
+      // B: rooftop gaps with flying drones
+      { x: 2020, y: 520, w: 320,  h: 280 },
+      { x: 2640, y: 460, w: 320,  h: 340 },
+      { x: 3240, y: 520, w: 460,  h: 280 },
+      // C: EMP switch + bot-guarded collapsing bridge
+      { x: 3880, y: 520, w: 120,  h: 24, crumble: 0.4 },
+      { x: 4008, y: 520, w: 120,  h: 24, crumble: 0.4 },
+      { x: 4136, y: 520, w: 120,  h: 24, crumble: 0.4 },
+      { x: 4264, y: 520, w: 120,  h: 24, crumble: 0.4 },
+      { x: 4420, y: G,   w: 1450, h: 200 },
+    ],
+    hazards: [
+      // A: ground patrol bots
+      { x: 520,  y: G, bot: { range: 340, speed: 140 } },
+      { x: 1120, y: G, bot: { range: 420, speed: 190, phase: 200 } },
+      // B: flying drones patrolling across the gaps & roofs
+      { x: 1760, y: 460, bot: { range: 260, speed: 150, fly: true } },
+      { x: 2350, y: 400, bot: { range: 280, speed: 170, fly: true, phase: 140 } },
+      { x: 2680, y: 460, bot: { range: 220, speed: 150 } },
+      // C: fast drones over the collapsing bridge — shut down with BLUE EMP switch
+      { x: 3880, y: 460, bot: { range: 460, speed: 240, fly: true }, ch: 'B' },
+      { x: 3920, y: 380, bot: { range: 420, speed: 220, fly: true, phase: 300 }, ch: 'B' },
+      // D: final security gauntlet
+      { x: 4640, y: G,   bot: { range: 360, speed: 210 } },
+      { x: 5080, y: G,   bot: { range: 360, speed: 220, phase: 260 } },
+      { x: 4820, y: 480, bot: { range: 420, speed: 190, fly: true } },
+    ],
+    switches: [
+      { x: 3560, y: 520, ch: 'B', timer: 6 },
+    ],
+    tutorial: [
+      { x: 0,    t: 'PATROL ROBOTS',   s: 'Security bots patrol the street — jump or double jump over them' },
+      { x: 1580, t: 'FLYING DRONES',   s: 'Hovering drones guard the skyline — time your double jumps past them' },
+      { x: 3260, t: 'EMP SHUTDOWN',    s: 'Hit the 6s BLUE switch to disable the drones over the collapsing bridge' },
+      { x: 4440, t: 'SECURITY GAUNTLET', s: 'Evade the final ground and air bots to reach the exit portal' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 2060, y: 520 }, { x: 3300, y: 520 }, { x: 4480, y: G }],
+    orbs: [[700,520],[1320,520],[1900,400],[2500,340],[2800,390],[4060,460],[4260,460],[4900,520],[5300,520]],
+    portal: { x: 5680, y: G - 120 },
+  },
 ];

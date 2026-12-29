@@ -53,7 +53,9 @@ function loadPhase(i) {
   orbs = L.orbs.map(([x, y]) => ({ x, y, got: false }));
   portal = { x: L.portal.x, y: L.portal.y, w: 70, h: 120 };
   switches = (L.switches || []).map(s => ({ ...s, near: false }));
-  hz = (L.hazards || []).map(h => ({ ...h, bx: h.x, by: h.y }));
+  hz = (L.hazards || []).map(h => h.bot
+    ? { ...h, w: 34, h: h.bot.fly ? 24 : 38, y: h.bot.fly ? h.y : h.y - 38, bx: h.x, by: h.bot.fly ? h.y : h.y - 38, dir: 1 }
+    : { ...h, bx: h.x, by: h.y });
   sws = {}; cpSw = {}; flash = 0;
   P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, jumps: 0, face: 1 };
   cam = 0; cp = 0; step = -1; deaths = 0; time = 0; timeLeft = L.countdown || 0; trail = []; particles = [];
@@ -162,11 +164,18 @@ function update(dt) {
   }
   if (P.y > H + 100) respawn();
 
-  // electric barriers
+  // electric barriers, lasers & robots
   for (const h of hz) {
     if (h.move) {
       const k = (Math.sin(time * h.move.speed + (h.move.phase || 0)) + 1) / 2;
       h.x = h.bx + h.move.dx * k; h.y = h.by + h.move.dy * k;
+    } else if (h.bot && hzActive(h)) {
+      const dist = Math.abs(h.bot.range) || 1;
+      const cycle = ((time * h.bot.speed + (h.bot.phase || 0)) % (dist * 2) + dist * 2) % (dist * 2);
+      const pos = cycle <= dist ? cycle : dist * 2 - cycle;
+      h.dir = cycle <= dist ? 1 : -1;
+      h.x = h.bx + pos;
+      if (h.bot.fly) h.y = h.by + Math.sin(time * 4 + h.bx) * 10;
     }
   }
   for (const h of hz) {
@@ -516,6 +525,7 @@ function draw() {
 function drawBarrier(h) {
   if (h.spin) return drawSpinner(h);
   if (h.laser) return drawLaser(h);
+  if (h.bot) return drawBot(h);
   const on = hzActive(h), col = CH[h.ch] || '#ffd60a', vert = h.h >= h.w;
   // emitter posts
   ctx.fillStyle = '#333'; ctx.strokeStyle = col; ctx.lineWidth = 2;
@@ -544,6 +554,35 @@ function laserAngle(h) {
   const L = h.laser;
   if (L.sweep) return L.a + Math.sin(time * L.sweep.speed + (L.sweep.phase || 0)) * L.sweep.arc;
   return L.a;
+}
+
+function drawBot(h) {
+  const on = hzActive(h), col = CH[h.ch] || '#ff2a6d';
+  ctx.save();
+  if (!on) ctx.globalAlpha = 0.3;
+  // body
+  glow(col, on ? 16 : 0);
+  ctx.fillStyle = '#1a1a2e'; ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+  ctx.fillRect(h.x, h.y, h.w, h.h); ctx.strokeRect(h.x, h.y, h.w, h.h);
+  // glowing visor facing movement direction
+  ctx.fillStyle = on ? col : '#444';
+  const vx = h.dir > 0 ? h.x + h.w - 14 : h.x + 4;
+  ctx.fillRect(vx, h.y + 7, 10, 6);
+  ctx.shadowBlur = 0;
+  if (h.bot.fly) { // thruster glow underneath
+    if (on) {
+      ctx.fillStyle = '#05d9e8';
+      ctx.fillRect(h.x + 8, h.y + h.h, 6, 4 + Math.random() * 5);
+      ctx.fillRect(h.x + h.w - 14, h.y + h.h, 6, 4 + Math.random() * 5);
+    }
+  } else { // wheels + antenna
+    ctx.fillStyle = '#444';
+    ctx.beginPath(); ctx.arc(h.x + 8, h.y + h.h, 5, 0, 7); ctx.arc(h.x + h.w - 8, h.y + h.h, 5, 0, 7); ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(h.x + h.w / 2, h.y); ctx.lineTo(h.x + h.w / 2, h.y - 8); ctx.stroke();
+    ctx.fillStyle = on ? col : '#444'; ctx.beginPath(); ctx.arc(h.x + h.w / 2, h.y - 10, 3, 0, 7); ctx.fill();
+  }
+  ctx.restore();
 }
 
 function drawLaser(h) {
