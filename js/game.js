@@ -233,7 +233,8 @@ function update(dt) {
   });
   // switches
   for (const s of switches) {
-    s.near = Math.abs(P.x + P.w / 2 - s.x) < 40 && Math.abs(P.y + P.h - s.y) < 10;
+    const sy = s.ceil ? P.y : P.y + P.h;
+    s.near = Math.abs(P.x + P.w / 2 - s.x) < 40 && Math.abs(sy - s.y) < 12;
     if (s.near && useKey()) toggleSwitch(s);
   }
   // timed switches count down, then switch their channel back OFF
@@ -541,15 +542,17 @@ function draw() {
 
   // switches
   for (const s of switches) {
-    const on = chOn(s.ch), col = chCol(s.ch, on);
-    ctx.fillStyle = '#222'; ctx.fillRect(s.x - 20, s.y - 10, 40, 10);
-    if (CH[s.ch]) { ctx.fillStyle = on ? col : '#444'; ctx.fillRect(s.x - 16, s.y - 6, 32, 3); } // status light
+    const on = chOn(s.ch), col = chCol(s.ch, on), d = s.ceil ? -1 : 1;
+    ctx.save(); ctx.translate(s.x, s.y); ctx.scale(1, d);
+    ctx.fillStyle = '#222'; ctx.fillRect(-20, -10, 40, 10);
+    if (CH[s.ch]) { ctx.fillStyle = on ? col : '#444'; ctx.fillRect(-16, -6, 32, 3); } // status light
     glow(col, on || !CH[s.ch] ? 20 : 4); ctx.fillStyle = col;
-    ctx.save(); ctx.translate(s.x, s.y - 10); ctx.rotate(on ? 0.5 : -0.5);
+    ctx.save(); ctx.translate(0, -10); ctx.rotate(on ? 0.5 : -0.5);
     ctx.fillRect(-3, -28, 6, 28); ctx.beginPath(); ctx.arc(0, -30, 7, 0, 7); ctx.fill(); ctx.restore();
+    ctx.restore();
     ctx.shadowBlur = 0;
     if (s.timer) { // countdown ring
-      const cx = s.x, cy = s.y - 90, f = (s.left || 0) / s.timer;
+      const cx = s.x, cy = s.y - 90 * d, f = (s.left || 0) / s.timer;
       ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, 7); ctx.fill();
       ctx.strokeStyle = '#444'; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, 15, 0, 7); ctx.stroke();
       if (f > 0) {
@@ -561,7 +564,7 @@ function draw() {
     }
     if (s.near) {
       ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Segoe UI'; ctx.textAlign = 'center';
-      ctx.fillText('[E]', s.x, s.y - 55 + Math.sin(time * 6) * 3);
+      ctx.fillText('[E]', s.x, s.y - 55 * d + Math.sin(time * 6) * 3);
     }
   }
 

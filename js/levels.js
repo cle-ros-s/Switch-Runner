@@ -894,4 +894,61 @@ const PHASES = [
     orbs: [[900,480],[1900,540],[2160,540],[3660,220],[4860,540],[5540,440],[6380,440],[6880,540]],
     portal: { x: 7060, y: G - 120 },
   },
+  {
+    // ceil: true on a switch mounts it upside-down on a ceiling (y = ceiling bottom)
+    level: 3,
+    doubleJump: true,
+    gravityFlip: true,
+    name: 'PHASE 20 — GRAVITY & SWITCHES',
+    desc: 'Combine ceiling switches, portals, boosts and colour circuits to beat Level 4',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      // Sector 1: Ceiling RED switch -> cuts laser & builds red bridge
+      { x: 0,    y: G,   w: 980,  h: 200 },
+      { x: 220,  y: 120, w: 680,  h: 28 },
+      { x: 1120, y: 540, w: 160,  h: 24, solid: 'on', ch: 'R' },
+      { x: 1420, y: G,   w: 580,  h: 200 },
+      // Sector 2: Yellow portal vault + yellow & invisible ceiling run
+      { x: 1520, y: 200, w: 420,  h: 24 },
+      { x: 2140, y: 120, w: 460,  h: 28, solid: 'on', ch: 'Y' },
+      { x: 2740, y: 120, w: 420,  h: 28, invis: true },
+      // Sector 3: Middle hub (BLUE ON + RED OFF inversion + turbo jump)
+      { x: 3120, y: G,   w: 660,  h: 200 },
+      { x: 3920, y: 540, w: 150,  h: 24, solid: 'off', ch: 'R' },
+      { x: 4220, y: 500, w: 280,  h: 24, solid: 'on',  ch: 'B' },
+      // Sector 4: Final ceiling RED override & locked exit portal
+      { x: 5020, y: G,   w: 1100, h: 200 },
+      { x: 5160, y: 120, w: 560,  h: 28 },
+    ],
+    switches: [
+      { x: 640,  y: 148, ch: 'R', ceil: true },
+      { x: 1840, y: 200, ch: 'Y' },
+      { x: 3360, y: G,   ch: 'B' },
+      { x: 3560, y: G,   ch: 'R' },
+      { x: 5560, y: 148, ch: 'R', ceil: true },
+    ],
+    teleports: [
+      { a: { x: 1560, y: G - 45 }, b: { x: 1620, y: 150 }, col: '#00f5d4' },
+    ],
+    boosts: [
+      { x: 4400, y: 455, dur: 2.6 },
+    ],
+    hazards: [
+      { x: 420,  y: 148, w: 20, h: 50 },
+      { x: 820,  y: 260, laser: { a: Math.PI / 2, len: 340 }, ch: 'R' },
+      { x: 2220, y: 190, bot: { range: 360, speed: 170, fly: true }, ch: 'Y' },
+      { x: 3720, y: 260, laser: { a: Math.PI / 2, len: 340 }, ch: 'B' },
+      { x: 5360, y: 340, laser: { a: -Math.PI / 2, len: 210, sweep: { arc: 0.5, speed: 1.3 } } },
+      { x: 5760, y: 260, laser: { a: Math.PI / 2, len: 340 }, ch: 'R' },
+    ],
+    tutorial: [
+      { x: 0,    t: 'CEILING SWITCH',  s: 'Flip gravity to reach the upside-down RED switch — it cuts the laser below' },
+      { x: 1440, t: 'YELLOW VAULT',    s: 'Warp up to activate YELLOW, then warp back and flip onto the yellow ceiling' },
+      { x: 3140, t: 'INVERT & BOOST',  s: 'Turn BLUE ON and RED OFF, cross the bridge, and hit the boost ring!' },
+      { x: 5040, t: 'FINAL OVERRIDE',  s: 'Flip to the ceiling for the last RED switch to unlock the Level 4 exit!' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1480, y: G }, { x: 3180, y: G }, { x: 5080, y: G }],
+    orbs: [[640,210],[1200,480],[1730,140],[2380,200],[2950,200],[3995,480],[4760,440],[5560,210],[5860,540]],
+    portal: { x: 5960, y: G - 120, requires: ['R', 'Y', 'B'] },
+  },
 ];
