@@ -239,4 +239,58 @@ const PHASES = [
     orbs: [[800,540],[1400,480],[1900,540],[2260,250],[2510,250],[2800,240],[3090,230],[3390,230],[3950,540],[4600,330],[5200,340]],
     portal: { x: 5400, y: 400 - 120 },
   },
+  {
+    // hazards: electric barriers — touching an active one sends you to the checkpoint
+    //   pulse: { on, off, offset }   turns on/off on a timer (flickers before switching on)
+    //   move:  { dx, dy, speed, phase? }
+    //   ch:    'R'|'B'...            power cut while that switch is ON
+    //   inv:   true                  reversed: powered while that switch is ON
+    level: 1,
+    name: 'PHASE 7 — ELECTRIC BARRIERS',
+    desc: 'Static, pulsing, moving and switch-powered barriers',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 2650, h: 200 },
+      { x: 2800, y: 540, w: 160,  h: 24 },
+      { x: 3100, y: 500, w: 180,  h: 24 },
+      { x: 3420, y: 540, w: 160,  h: 24 },
+      { x: 3720, y: G,   w: 1600, h: 200 },
+    ],
+    hazards: [
+      // A: static — jump over, then short-hop under the ceiling bar
+      { x: 600,  y: G - 50, w: 20,  h: 50 },
+      { x: 880,  y: 404,    w: 220, h: 16 },
+      { x: 980,  y: G - 36, w: 20,  h: 36 },
+      // B: pulsing walls (too tall to jump) — run through when they switch off
+      { x: 1550, y: G - 220, w: 20, h: 220, pulse: { on: 1.5, off: 1.5, offset: 0 } },
+      { x: 1850, y: G - 220, w: 20, h: 220, pulse: { on: 1.5, off: 1.5, offset: 0.6 } },
+      { x: 2150, y: G - 220, w: 20, h: 220, pulse: { on: 1.5, off: 1.5, offset: 1.2 } },
+      { x: 2450, y: G - 220, w: 20, h: 220, pulse: { on: 1.0, off: 2.0, offset: 0.3 } },
+      // C: moving barriers over the platforms
+      { x: 2980, y: 330, w: 16,  h: 120, move: { dx: 0, dy: 150, speed: 1.3 } },
+      { x: 3090, y: 300, w: 200, h: 14,  move: { dx: 0, dy: 160, speed: 1.6 } },
+      { x: 3330, y: 330, w: 16,  h: 120, move: { dx: 0, dy: 150, speed: 1.3, phase: Math.PI } },
+      // D: switch-powered walls
+      { x: 4250, y: G - 320, w: 24, h: 320, ch: 'R' },
+      { x: 4600, y: G - 320, w: 24, h: 320, ch: 'B' },
+      { x: 4950, y: G - 320, w: 24, h: 320, ch: 'R', inv: true },
+    ],
+    switches: [
+      { x: 4050, y: G, ch: 'R' },
+      { x: 4430, y: G, ch: 'B' },
+      { x: 4780, y: G, ch: 'R' },
+    ],
+    tutorial: [
+      { x: 0,    t: 'ELECTRIC BARRIERS', s: 'Touching live electricity sends you back to the checkpoint' },
+      { x: 780,  t: 'DUCK THE BAR',      s: 'Tap jump for a short hop — a full jump hits the ceiling bar' },
+      { x: 1300, t: 'PULSING WALLS',     s: 'Too tall to jump — run through while they are off. They flicker before switching on' },
+      { x: 2650, t: 'MOVING CURRENT',    s: 'Barriers slide up and down — time your jumps' },
+      { x: 3720, t: 'CUT THE POWER',     s: 'Switches cut power to barriers of their colour' },
+      { x: 4650, t: 'REVERSED WIRING',   s: 'Careful — this red barrier is powered while RED is ON. Flip it back!' },
+      { x: 5000, t: 'EXIT PORTAL',       s: 'Power down and head out' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1350, y: G }, { x: 2560, y: G }, { x: 3760, y: G }],
+    orbs: [[610,480],[990,470],[1700,540],[2000,540],[2300,540],[2880,480],[3190,440],[3500,480],[4150,540],[4520,540],[5050,540]],
+    portal: { x: 5150, y: G - 120 },
+  },
 ];

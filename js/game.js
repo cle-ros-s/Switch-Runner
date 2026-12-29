@@ -21,7 +21,19 @@ const GRAV = 2200, MOVE = 420, ACCEL = 3200, FRICTION = 2800, JUMP_V = 820, COYO
 
 // ---------- State ----------
 let L, phaseIdx = 0, mode = 'menu';
-let P, plats, orbs, cam, cp, step, deaths, time, trail, particles, portal;
+let P, plats, orbs, cam, cp, step, deaths, time, trail, particles, portal, hz = [];
+// Electric barriers: active unless pulsing-off or power cut by a switch channel
+// ch: barrier is ON while channel OFF;  inv: true flips it (ON while channel ON)
+const hzActive = h => {
+  if (h.pulse && (time + (h.pulse.offset || 0)) % (h.pulse.on + h.pulse.off) >= h.pulse.on) return false;
+  if (h.ch && chOn(h.ch) !== !!h.inv) return false;
+  return true;
+};
+const hzWarn = h => { // about to switch on
+  if (!h.pulse) return false;
+  const t = (time + (h.pulse.offset || 0)) % (h.pulse.on + h.pulse.off);
+  return t >= h.pulse.on && h.pulse.on + h.pulse.off - t < 0.5;
+};
 // Switch channels: each switch/platform may have ch: 'R' | 'Y' | 'B' (default channel 0)
 const CH = { R: '#ff3b3b', Y: '#ffd60a', B: '#3a86ff' };
 const CH_NAME = { R: 'RED', Y: 'YELLOW', B: 'BLUE' };
@@ -40,6 +52,7 @@ function loadPhase(i) {
   orbs = L.orbs.map(([x, y]) => ({ x, y, got: false }));
   portal = { x: L.portal.x, y: L.portal.y, w: 70, h: 120 };
   switches = (L.switches || []).map(s => ({ ...s, near: false }));
+  hz = (L.hazards || []).map(h => ({ ...h, bx: h.x, by: h.y }));
   sws = {}; cpSw = {}; flash = 0;
   P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, face: 1 };
   cam = 0; cp = 0; step = -1; deaths = 0; time = 0; trail = []; particles = [];
@@ -138,6 +151,20 @@ function update(dt) {
     if (p.gone > 0) p.gone -= dt;
   }
   if (P.y > H + 100) respawn();
+
+  // electric barriers
+  for (const h of hz) {
+    if (h.move) {
+      const k = (Math.sin(time * h.move.speed + (h.move.phase || 0)) + 1) / 2;
+      h.x = h.bx + h.move.dx * k; h.y = h.by + h.move.dy * k;
+    }
+  }
+  for (const h of hz) {
+    if (hzActive(h) && P.x + 4 < h.x + h.w && P.x + P.w - 4 > h.x && P.y + 4 < h.y + h.h && P.y + P.h - 2 > h.y) {
+      burst(P.x + 16, P.y + 20, '#fff6a0', 40); flash = 1; flashCol = '#fff6a0';
+      respawn(); break;
+    }
+  }
 
   // checkpoints
   L.checkpoints.forEach((c, i) => {
@@ -331,6 +358,9 @@ function draw() {
     ctx.shadowBlur = 0;
   }
 
+  // electric barriers
+  for (const h of hz) drawBarrier(h);
+
   // checkpoints
   L.checkpoints.forEach((ck, i) => {
     if (!i) return;
@@ -395,6 +425,31 @@ function draw() {
   ctx.restore();
 
   if (flash > 0) { ctx.globalAlpha = flash * 0.2; ctx.fillStyle = flashCol; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+}
+
+function drawBarrier(h) {
+  const on = hzActive(h), col = CH[h.ch] || '#ffd60a', vert = h.h >= h.w;
+  // emitter posts
+  ctx.fillStyle = '#333'; ctx.strokeStyle = col; ctx.lineWidth = 2;
+  const posts = vert ? [[h.x - 5, h.y - 8, h.w + 10, 10], [h.x - 5, h.y + h.h - 2, h.w + 10, 10]]
+                     : [[h.x - 8, h.y - 5, 10, h.h + 10], [h.x + h.w - 2, h.y - 5, 10, h.h + 10]];
+  for (const [x, y, w, hh] of posts) { ctx.fillRect(x, y, w, hh); ctx.strokeRect(x, y, w, hh); }
+  if (!on) {
+    ctx.setLineDash([4, 6]); ctx.globalAlpha = hzWarn(h) && Math.floor(time * 20) % 2 ? 0.8 : 0.2;
+    ctx.strokeRect(h.x, h.y, h.w, h.h); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    return;
+  }
+  glow(col, 25); ctx.fillStyle = col + '40'; ctx.fillRect(h.x, h.y, h.w, h.h);
+  for (let b = 0; b < 2; b++) { // crackling bolts along the barrier
+    ctx.strokeStyle = b ? col : '#ffffff'; ctx.lineWidth = b ? 3 : 1.5; ctx.beginPath();
+    const len = vert ? h.h : h.w, n = Math.max(3, Math.floor(len / 18));
+    for (let i = 0; i <= n; i++) {
+      const t = i / n, j = (Math.random() - 0.5) * (vert ? h.w : h.h) * 1.4;
+      if (vert) ctx.lineTo(h.x + h.w / 2 + j, h.y + t * h.h); else ctx.lineTo(h.x + t * h.w, h.y + h.h / 2 + j);
+    }
+    ctx.stroke();
+  }
+  ctx.shadowBlur = 0;
 }
 
 // background machinery (Electric Factory)
