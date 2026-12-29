@@ -374,7 +374,7 @@ function finish() {
   if (isBest) { best[phaseIdx] = time; localStorage.setItem('sr_best', JSON.stringify(best)); }
   localStorage.setItem('sr_unlocked', Math.max(+localStorage.getItem('sr_unlocked') || 0, phaseIdx + 1));
   const last = phaseIdx === PHASES.length - 1 || lvlOf(phaseIdx + 1) !== lvlOf(phaseIdx);
-  $('completeTitle').textContent = last ? `LEVEL ${lvlOf(phaseIdx) + 1} COMPLETE!` : `PHASE ${phaseIdx + 1} COMPLETE`;
+  $('completeTitle').textContent = phaseIdx === PHASES.length - 1 ? 'SWITCH RUNNER COMPLETE!' : last ? `LEVEL ${lvlOf(phaseIdx) + 1} COMPLETE!` : `PHASE ${phaseIdx + 1} COMPLETE`;
   const extra = L.countdown ? ` (${timeLeft.toFixed(2)}s left)` : '';
   $('completeStats').textContent = `Time ${time.toFixed(2)}s${extra}${isBest ? ' (NEW BEST!)' : ''}  ·  Orbs ${got}/${orbs.length}  ·  Falls ${deaths}`;
   show('btnNext', phaseIdx < PHASES.length - 1);

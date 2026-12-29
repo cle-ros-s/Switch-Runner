@@ -1166,4 +1166,71 @@ const PHASES = [
     orbs: [[790,540],[2000,210],[2360,210],[3315,460],[3635,390],[3955,460],[4740,540],[5400,460],[6100,520],[6480,540]],
     portal: { x: 6640, y: G - 120, requires: ['B'] },
   },
+  {
+    level: 4,
+    doubleJump: true,
+    gravityFlip: true,
+    countdown: 75,
+    name: 'PHASE 25 — FINAL ESCAPE',
+    desc: 'The grand finale — master every mechanic to escape the Final Dimension',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      // Sector 1: Boost conveyor + collapsing bridge
+      { x: 0,    y: G,   w: 360,  h: 200 },
+      { x: 360,  y: G,   w: 320,  h: 200, conveyor: 220 },
+      { x: 740,  y: 550, w: 115,  h: 24, crumble: 0.25 },
+      { x: 863,  y: 550, w: 115,  h: 24, crumble: 0.25 },
+      { x: 986,  y: 550, w: 115,  h: 24, crumble: 0.25 },
+      { x: 1109, y: 550, w: 115,  h: 24, crumble: 0.25 },
+      { x: 1260, y: G,   w: 440,  h: 200 },
+      // Sector 2: Gravity warp -> morphing ceiling + ceiling RED switch
+      { x: 1840, y: 120, w: 680,  h: 28, morph: { w2: 520, speed: 1.8 } },
+      { x: 2560, y: G,   w: 440,  h: 200 },
+      // Sector 3: Moving + Blinking + Invisible gauntlet
+      { x: 3120, y: 530, w: 130,  h: 24, move: { dx: 220, dy: 0, speed: 1.3 } },
+      { x: 3620, y: 470, w: 140,  h: 24, blink: { on: 1.3, off: 0.9, offset: 0 } },
+      { x: 3940, y: 430, w: 150,  h: 24, invis: true },
+      // Sector 4: Middle hub + Portal vault (YELLOW) + BLUE switch
+      { x: 4240, y: G,   w: 780,  h: 200 },
+      { x: 4360, y: 200, w: 420,  h: 24 },
+      // Sector 5: Orbiting gear wheel + yellow bridge -> final turbo runway
+      { x: 5220, y: 480, w: 120,  h: 24, orbit: { r: 80, speed: 1.5 } },
+      { x: 5560, y: 460, w: 160,  h: 24, solid: 'on', ch: 'Y' },
+      { x: 5860, y: G,   w: 1360, h: 200 },
+    ],
+    teleports: [
+      { a: { x: 1580, y: G - 45 }, b: { x: 1920, y: 190 }, col: '#ff9f1c', flip: true, oneWay: true },
+      { a: { x: 4380, y: G - 45 }, b: { x: 4460, y: 150 }, col: '#00f5d4' },
+    ],
+    boosts: [
+      { x: 560,  y: G - 40, dur: 2.5 },
+      { x: 6460, y: G - 40, dur: 2.8 },
+    ],
+    switches: [
+      { x: 2260, y: 148, ch: 'R', ceil: true },
+      { x: 4680, y: 200, ch: 'Y' },
+      { x: 4820, y: G,   ch: 'B' },
+    ],
+    hazards: [
+      { x: 980,  y: 410, spin: { r: 120, speed: 1.6, arms: 2 } },
+      { x: 2080, y: 148, w: 20, h: 50 },
+      { x: 2740, y: 260, laser: { a: Math.PI / 2, len: 340 }, ch: 'R' },
+      { x: 3440, y: 380, bot: { range: 260, speed: 170, fly: true } },
+      { x: 4015, y: 140, laser: { a: Math.PI / 2, len: 300, sweep: { arc: 0.55, speed: 1.5 } } },
+      { x: 4940, y: 260, laser: { a: Math.PI / 2, len: 340 }, ch: 'B' },
+      { x: 5440, y: 390, spin: { r: 110, speed: -1.4, arms: 4 }, ch: 'Y' },
+      { x: 6040, y: G,   bot: { range: 280, speed: 200 } },
+      { x: 6760, y: G - 220, w: 20, h: 220, pulse: { on: 1.1, off: 1.5, offset: 0 } },
+    ],
+    tutorial: [
+      { x: 0,    t: 'FINAL ESCAPE — 75s!', s: 'Every mechanic combined — boost across the collapsing bridge!' },
+      { x: 1320, t: 'GRAVITY CEILING',     s: 'Warp upside down and flip the ceiling RED switch to cut the laser' },
+      { x: 2800, t: 'DIMENSION GAUNTLET',  s: 'Moving, blinking and invisible platforms — dodge the drone & laser' },
+      { x: 4260, t: 'THE LAST CIRCUITS',   s: 'Warp up for YELLOW, flip BLUE on the floor — then ride the gear wheel!' },
+      { x: 5880, t: 'GRAND EXIT',          s: 'Dodge the bot, hit the boost, clear the pulsing wall and ESCAPE!' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1320, y: G }, { x: 2620, y: G }, { x: 4280, y: G }, { x: 5900, y: G }],
+    orbs: [[980,490],[2260,210],[3260,460],[3690,410],[4015,370],[4580,140],[5280,380],[5640,400],[6200,520],[6920,540]],
+    portal: { x: 7060, y: G - 120, requires: ['R', 'Y', 'B'] },
+  },
 ];
