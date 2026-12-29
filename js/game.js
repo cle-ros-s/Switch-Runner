@@ -113,6 +113,7 @@ function collide(axis) {
 function update(dt) {
   if (mode !== 'play') return;
   if (pressed.Escape) return toMenu();
+  if (pressed.KeyR) return loadPhase(phaseIdx);
   time += dt;
   if (L.countdown) {
     timeLeft = Math.max(0, timeLeft - dt);
@@ -418,6 +419,7 @@ function toMenu() {
 }
 $('btnNext').onclick = () => loadPhase(phaseIdx + 1);
 $('btnRetry').onclick = () => loadPhase(phaseIdx);
+$('btnRestart').onclick = e => { e.currentTarget.blur(); loadPhase(phaseIdx); };
 $('btnMenu').onclick = toMenu;
 addEventListener('keydown', e => {
   if (mode === 'done' && e.code === 'Enter') loadPhase(phaseIdx < PHASES.length - 1 ? phaseIdx + 1 : phaseIdx);
