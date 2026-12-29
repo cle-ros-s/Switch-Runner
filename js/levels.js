@@ -542,4 +542,62 @@ const PHASES = [
     orbs: [[760,500],[1350,410],[2220,450],[2560,450],[3090,400],[3470,320],[3850,400],[4760,520],[5220,480]],
     portal: { x: 5600, y: G - 120 },
   },
+  {
+    // crumble: number -> custom collapse delay in seconds (fast bridge tiles)
+    level: 2,
+    doubleJump: true,
+    name: 'PHASE 13 — COLLAPSING BRIDGES',
+    desc: 'Sprint across unstable cyber bridges before they drop away',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 480, h: 200 },
+      // A: continuous collapsing bridge (6 tiles)
+      { x: 500,  y: G,   w: 110, h: 24, crumble: 0.35 },
+      { x: 618,  y: G,   w: 110, h: 24, crumble: 0.35 },
+      { x: 736,  y: G,   w: 110, h: 24, crumble: 0.35 },
+      { x: 854,  y: G,   w: 110, h: 24, crumble: 0.35 },
+      { x: 972,  y: G,   w: 110, h: 24, crumble: 0.35 },
+      { x: 1090, y: G,   w: 110, h: 24, crumble: 0.35 },
+      { x: 1220, y: G,   w: 360, h: 200 },
+      // B: broken bridge with double-jump gaps
+      { x: 1840, y: 540, w: 120, h: 24, crumble: 0.35 },
+      { x: 1968, y: 540, w: 120, h: 24, crumble: 0.35 },
+      { x: 2380, y: 480, w: 120, h: 24, crumble: 0.35 },
+      { x: 2508, y: 480, w: 120, h: 24, crumble: 0.35 },
+      { x: 2880, y: 520, w: 320, h: 280 },
+      // C: collapsing bridge under pulsing lasers
+      { x: 3220, y: 520, w: 120, h: 24, crumble: 0.4 },
+      { x: 3348, y: 520, w: 120, h: 24, crumble: 0.4 },
+      { x: 3476, y: 520, w: 120, h: 24, crumble: 0.4 },
+      { x: 3604, y: 520, w: 120, h: 24, crumble: 0.4 },
+      { x: 3732, y: 520, w: 120, h: 24, crumble: 0.4 },
+      { x: 3880, y: 520, w: 340, h: 280 },
+      // D: rising collapsing steps
+      { x: 4400, y: 430, w: 120, h: 24, crumble: 0.35 },
+      { x: 4720, y: 330, w: 120, h: 24, crumble: 0.35 },
+      { x: 5040, y: 240, w: 260, h: 24 },
+      // E: final boost + rapid-collapse dash
+      { x: 5300, y: 240, w: 280, h: 24, conveyor: 220 },
+      { x: 5760, y: 380, w: 110, h: 24, crumble: 0.25 },
+      { x: 5878, y: 380, w: 110, h: 24, crumble: 0.25 },
+      { x: 5996, y: 380, w: 110, h: 24, crumble: 0.25 },
+      { x: 6114, y: 380, w: 110, h: 24, crumble: 0.25 },
+      { x: 6260, y: 380, w: 500, h: 420 },
+    ],
+    hazards: [
+      { x: 3420, y: 180, laser: { a: Math.PI / 2, len: 340 }, pulse: { on: 1.2, off: 1.6, offset: 0 } },
+      { x: 3680, y: 180, laser: { a: Math.PI / 2, len: 340 }, pulse: { on: 1.2, off: 1.6, offset: 0.4 } },
+      { x: 5990, y: 120, laser: { a: Math.PI / 2, len: 280, sweep: { arc: 0.6, speed: 1.4 } } },
+    ],
+    tutorial: [
+      { x: 0,    t: 'COLLAPSING BRIDGES', s: 'Bridge tiles drop right behind you — keep sprinting!' },
+      { x: 1300, t: 'BROKEN SPANS',       s: 'Sprint across each span, then double jump the wide gaps' },
+      { x: 2900, t: 'TIME YOUR SPRINT',   s: 'Wait for the lasers to drop, then run straight across without stopping' },
+      { x: 4000, t: 'SKYLINE CLIMB',      s: 'Double jump up the collapsing steps before they vanish' },
+      { x: 5080, t: 'FINAL COLLAPSE',     s: 'Ride the boost belt and race the rapid-collapse bridge to the exit!' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1300, y: G }, { x: 2940, y: 520 }, { x: 3940, y: 520 }, { x: 5100, y: 240 }],
+    orbs: [[790,540],[1030,540],[2220,440],[2720,420],[3530,450],[4460,370],[4780,270],[5640,260],[6050,310]],
+    portal: { x: 6580, y: 380 - 120 },
+  },
 ];

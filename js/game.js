@@ -153,7 +153,7 @@ function update(dt) {
   // crumbling platforms
   for (const p of plats) {
     if (!p.crumble) continue;
-    if (P.on === p && p.ct == null && !(p.gone > 0)) p.ct = CRUMBLE_TIME;
+    if (P.on === p && p.ct == null && !(p.gone > 0)) p.ct = typeof p.crumble === 'number' ? p.crumble : CRUMBLE_TIME;
     if (p.ct != null && (p.ct -= dt) <= 0) {
       p.ct = null; p.gone = CRUMBLE_RESPAWN;
       burst(p.x + p.w / 2, p.y + 12, '#c8d6ff', 25);
