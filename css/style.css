@@ -49,7 +49,15 @@ canvas { width: 100%; height: 100%; display: block; }
 .overlay p { color: #9ef6ff; font-size: clamp(13px, 1.6vw, 20px); }
 .hint { color: #777 !important; font-size: 14px !important; margin-top: 20px; }
 
-#phaseList { display: flex; flex-direction: column; gap: 12px; }
+#phaseList {
+  display: flex; flex-direction: column; gap: 12px;
+  max-height: 55%; overflow-y: auto; padding: 10px 24px;
+}
+.lvl-head {
+  color: #ffd60a; font-weight: bold; letter-spacing: 3px; margin-top: 8px;
+  text-shadow: 0 0 10px #ffd60a; font-size: clamp(12px, 1.4vw, 18px);
+}
+.lvl-head:first-child { margin-top: 0; color: #ff6ef7; text-shadow: 0 0 10px #d300c5; }
 .buttons { display: flex; gap: 14px; margin-top: 10px; }
 .btn {
   font: inherit; font-weight: bold; letter-spacing: 2px; cursor: pointer;

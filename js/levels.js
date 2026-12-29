@@ -2,6 +2,14 @@
 // Platform: { x, y, w, h, move?: { dx, dy, speed } }  (dx/dy = travel distance)
 const G = 600; // ground line
 
+// Levels group phases and set the visual theme. phase.level defaults to 0.
+const LEVELS = [
+  { name: 'NEON TRAINING ZONE',
+    theme: { bg: ['#0b0221', '#1a0433'], grid: 'rgba(211,0,197,0.15)', void: 'rgba(255,42,109,0.25)' } },
+  { name: 'ELECTRIC FACTORY',
+    theme: { bg: ['#0a0a02', '#221c04'], grid: 'rgba(255,214,10,0.10)', void: 'rgba(255,214,10,0.25)', gears: true, sparks: true } },
+];
+
 const PHASES = [
   {
     name: 'PHASE 1 — BASIC MOVEMENT',
@@ -187,5 +195,48 @@ const PHASES = [
     checkpoints: [{ x: 80, y: G }, { x: 1450, y: G }, { x: 2600, y: 360 }, { x: 3450, y: G }, { x: 4550, y: G }],
     orbs: [[920,500],[1200,460],[2130,460],[2380,380],[2980,360],[3230,440],[4030,500],[4300,460]],
     portal: { x: 4950, y: G - 120, requires: ['R', 'Y', 'B'] },
+  },
+
+  // ================= LEVEL 2 — ELECTRIC FACTORY =================
+  {
+    // move:     { dx, dy, speed, phase? }  back-and-forth (phase = timing offset, radians)
+    // orbit:    { r, speed, phase? }       spins in a circle around its x/y
+    // ride:     { dx, dy, speed }          cargo lift: starts when stepped on (speed px/s)
+    // conveyor: px/s                        belt pushes you (+ right, - left)
+    level: 1,
+    name: 'PHASE 6 — MOVING PLATFORMS',
+    desc: 'Conveyors, pistons, gear wheels and cargo lifts',
+    start: { x: 80, y: G - 40 },
+    platforms: [
+      { x: 0,    y: G,   w: 500, h: 200 },
+      { x: 500,  y: G,   w: 600, h: 200, conveyor: -160 },               // belt against you
+      { x: 1200, y: 560, w: 120, h: 24, move: { dx: 300, dy: 0, speed: 1.2 } },
+      { x: 1750, y: G,   w: 300, h: 200 },
+      // piston lifts in opposite rhythm
+      { x: 2200, y: 300, w: 120, h: 24, move: { dx: 0, dy: 250, speed: 1.3 } },
+      { x: 2450, y: 300, w: 120, h: 24, move: { dx: 0, dy: 250, speed: 1.3, phase: Math.PI } },
+      { x: 2700, y: 300, w: 200, h: 24 },
+      // gear wheels
+      { x: 3030, y: 380, w: 110, h: 24, orbit: { r: 90, speed: 1.4 } },
+      { x: 3330, y: 380, w: 110, h: 24, orbit: { r: 90, speed: 1.4, phase: Math.PI } },
+      { x: 3600, y: G,   w: 150, h: 200 },
+      { x: 3750, y: G,   w: 350, h: 200, conveyor: 200 },                // boost belt
+      // cargo lift
+      { x: 4250, y: 560, w: 140, h: 24, ride: { dx: 500, dy: -200, speed: 170 } },
+      { x: 5000, y: 400, w: 600, h: 400 },
+    ],
+    tutorial: [
+      { x: 0,    t: 'ELECTRIC FACTORY', s: 'Welcome to Level 2 — the machines never stop moving' },
+      { x: 450,  t: 'CONVEYOR BELT',    s: 'Arrows show the direction — this belt pushes you back' },
+      { x: 1100, t: 'SLIDING PLATFORM', s: 'Wait for the platform to come close, then hop on' },
+      { x: 2080, t: 'PISTON LIFTS',     s: 'The lifts move in opposite rhythm — jump across at the right moment' },
+      { x: 2700, t: 'GEAR WHEELS',      s: 'These platforms spin in circles — ride them over the top' },
+      { x: 3600, t: 'BOOST BELT',       s: 'This belt pushes you forward — jump at the very end' },
+      { x: 4150, t: 'CARGO LIFT',       s: 'Step on the cargo lift to start it' },
+      { x: 4950, t: 'EXIT PORTAL',      s: 'Onward, deeper into the factory' },
+    ],
+    checkpoints: [{ x: 80, y: G }, { x: 1800, y: G }, { x: 2720, y: 300 }, { x: 3620, y: G }, { x: 5030, y: 400 }],
+    orbs: [[800,540],[1400,480],[1900,540],[2260,250],[2510,250],[2800,240],[3090,230],[3390,230],[3950,540],[4600,330],[5200,340]],
+    portal: { x: 5400, y: 400 - 120 },
   },
 ];

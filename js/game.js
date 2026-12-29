@@ -36,7 +36,7 @@ const useKey = () => pressed.KeyE || pressed.KeyS || pressed.ArrowDown;
 
 function loadPhase(i) {
   phaseIdx = i; L = PHASES[i];
-  plats = L.platforms.map(p => ({ ...p, bx: p.x, by: p.y, dx: 0, dy: 0 }));
+  plats = L.platforms.map(p => ({ ...p, bx: p.x, by: p.y, dx: 0, dy: 0, rt: 0, active: false }));
   orbs = L.orbs.map(([x, y]) => ({ x, y, got: false }));
   portal = { x: L.portal.x, y: L.portal.y, w: 70, h: 120 };
   switches = (L.switches || []).map(s => ({ ...s, near: false }));
@@ -44,11 +44,14 @@ function loadPhase(i) {
   P = { x: L.start.x, y: L.start.y, w: 32, h: 40, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, face: 1 };
   cam = 0; cp = 0; step = -1; deaths = 0; time = 0; trail = []; particles = [];
   $('phaseName').textContent = L.name;
+  $('levelName').textContent = `LEVEL ${lvlOf(i) + 1} · ${LEVELS[lvlOf(i)].name}`;
   show('menu', false); show('complete', false); show('hud', true);
   mode = 'play';
 }
 
 function show(id, on) { $(id).classList.toggle('hidden', !on); }
+const lvlOf = i => PHASES[i].level || 0;
+const theme = () => LEVELS[L ? lvlOf(phaseIdx) : 0].theme;
 
 function respawn() {
   deaths++;
@@ -56,7 +59,7 @@ function respawn() {
   const c = L.checkpoints[cp];
   P.x = c.x; P.y = c.y - P.h - 20; P.vx = P.vy = 0; P.on = null;
   sws = { ...cpSw };
-  for (const p of plats) { p.ct = null; p.gone = 0; }
+  for (const p of plats) { p.ct = null; p.gone = 0; p.rt = 0; p.active = false; }
 }
 
 function burst(x, y, col, n) {
@@ -85,12 +88,24 @@ function update(dt) {
 
   // moving platforms (and carry the rider)
   for (const p of plats) {
-    if (!p.move) continue;
-    const k = (Math.sin(time * p.move.speed) + 1) / 2;
-    const nx = p.bx + p.move.dx * k, ny = p.by + p.move.dy * k;
+    let nx, ny;
+    if (p.move) {
+      const k = (Math.sin(time * p.move.speed + (p.move.phase || 0)) + 1) / 2;
+      nx = p.bx + p.move.dx * k; ny = p.by + p.move.dy * k;
+    } else if (p.orbit) {
+      const a = time * p.orbit.speed + (p.orbit.phase || 0);
+      nx = p.bx + Math.cos(a) * p.orbit.r; ny = p.by + Math.sin(a) * p.orbit.r;
+    } else if (p.ride) {
+      if (p.active && p.rt < 1) p.rt = Math.min(1, p.rt + p.ride.speed * dt / Math.hypot(p.ride.dx, p.ride.dy));
+      nx = p.bx + p.ride.dx * p.rt; ny = p.by + p.ride.dy * p.rt;
+    } else continue;
     p.dx = nx - p.x; p.dy = ny - p.y; p.x = nx; p.y = ny;
   }
-  if (P.on && P.on.move) { P.x += P.on.dx; P.y += P.on.dy; }
+  if (P.on) {
+    P.x += P.on.dx || 0; P.y += P.on.dy || 0;
+    if (P.on.conveyor) P.x += P.on.conveyor * dt;
+    if (P.on.ride && !P.on.active) { P.on.active = true; burst(P.on.x + P.on.w / 2, P.on.y + 24, '#00f5d4', 15); }
+  }
 
   // horizontal
   const dir = (right() ? 1 : 0) - (left() ? 1 : 0);
@@ -194,7 +209,8 @@ function finish() {
   const isBest = !best[phaseIdx] || time < best[phaseIdx];
   if (isBest) { best[phaseIdx] = time; localStorage.setItem('sr_best', JSON.stringify(best)); }
   localStorage.setItem('sr_unlocked', Math.max(+localStorage.getItem('sr_unlocked') || 0, phaseIdx + 1));
-  $('completeTitle').textContent = phaseIdx === PHASES.length - 1 ? 'LEVEL 1 COMPLETE!' : `PHASE ${phaseIdx + 1} COMPLETE`;
+  const last = phaseIdx === PHASES.length - 1 || lvlOf(phaseIdx + 1) !== lvlOf(phaseIdx);
+  $('completeTitle').textContent = last ? `LEVEL ${lvlOf(phaseIdx) + 1} COMPLETE!` : `PHASE ${phaseIdx + 1} COMPLETE`;
   $('completeStats').textContent = `Time ${time.toFixed(2)}s${isBest ? ' (NEW BEST!)' : ''}  ·  Orbs ${got}/${orbs.length}  ·  Falls ${deaths}`;
   show('btnNext', phaseIdx < PHASES.length - 1);
   show('prompt', false); show('complete', true);
@@ -207,7 +223,15 @@ function toMenu() {
   const best = JSON.parse(localStorage.getItem('sr_best') || '{}');
   const unlocked = +localStorage.getItem('sr_unlocked') || 0;
   const list = $('phaseList'); list.innerHTML = '';
+  let lastLvl = -1;
   PHASES.forEach((ph, i) => {
+    if (lvlOf(i) !== lastLvl) {
+      lastLvl = lvlOf(i);
+      const h = document.createElement('div');
+      h.className = 'lvl-head';
+      h.textContent = `LEVEL ${lastLvl + 1} · ${LEVELS[lastLvl].name}`;
+      list.appendChild(h);
+    }
     const b = document.createElement('button');
     const locked = i > unlocked;
     b.className = 'btn' + (locked ? ' alt' : '');
@@ -230,21 +254,28 @@ function glow(col, b) { ctx.shadowColor = col; ctx.shadowBlur = b; }
 
 function draw() {
   ctx.shadowBlur = 0;
+  const T = theme();
   const g = ctx.createLinearGradient(0, 0, 0, H);
-  g.addColorStop(0, '#0b0221'); g.addColorStop(1, '#1a0433');
+  g.addColorStop(0, T.bg[0]); g.addColorStop(1, T.bg[1]);
   ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
 
   // parallax grid
   const c = cam || 0;
-  ctx.strokeStyle = 'rgba(211,0,197,0.15)'; ctx.lineWidth = 1;
+  ctx.strokeStyle = T.grid; ctx.lineWidth = 1;
   for (let x = -(c * 0.3) % 60; x < W; x += 60) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
   for (let y = 0; y < H; y += 60) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
   if (!L) return;
+  if (T.gears) drawGears(c);
 
   // void glow at bottom
   const vg = ctx.createLinearGradient(0, H - 120, 0, H);
-  vg.addColorStop(0, 'rgba(255,42,109,0)'); vg.addColorStop(1, 'rgba(255,42,109,0.25)');
+  vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, T.void);
   ctx.fillStyle = vg; ctx.fillRect(0, H - 120, W, 120);
+  if (T.sparks) { // electrified floor
+    glow('#ffd60a', 15); ctx.strokeStyle = '#fff6a0'; ctx.lineWidth = 2; ctx.beginPath();
+    for (let x = 0; x <= W; x += 20) ctx.lineTo(x, H - 12 + (Math.random() - 0.5) * 14);
+    ctx.stroke(); ctx.shadowBlur = 0;
+  }
 
   ctx.save(); ctx.translate(-c, 0);
 
@@ -254,6 +285,9 @@ function draw() {
     if (p.crumble) col = '#c8d6ff';
     if (p.blink) col = '#b967ff';
     if (p.ch && CH[p.ch]) col = CH[p.ch];
+    if (p.conveyor) col = '#ff9f1c';
+    if (p.orbit) col = '#f9a825';
+    if (p.ride) col = '#00f5d4';
     if (!solidNow(p)) { // ghost outline
       ctx.setLineDash([8, 8]); ctx.strokeStyle = col; ctx.globalAlpha = 0.3; ctx.lineWidth = 2;
       ctx.strokeRect(p.x, p.y, p.w, p.h); ctx.setLineDash([]); ctx.globalAlpha = 1;
@@ -272,6 +306,21 @@ function draw() {
       ctx.shadowBlur = 0; ctx.setLineDash([6, 8]); ctx.strokeStyle = 'rgba(249,168,37,0.35)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(p.bx + p.w / 2, p.by + 12); ctx.lineTo(p.bx + p.move.dx + p.w / 2, p.by + p.move.dy + 12); ctx.stroke();
       ctx.setLineDash([]);
+    }
+    if (p.orbit || p.ride) { // orbit ring / lift track
+      ctx.shadowBlur = 0; ctx.setLineDash([6, 8]); ctx.strokeStyle = col + '59'; ctx.lineWidth = 2; ctx.beginPath();
+      if (p.orbit) ctx.arc(p.bx + p.w / 2, p.by + 12, p.orbit.r, 0, 7);
+      else { ctx.moveTo(p.bx + p.w / 2, p.by + 12); ctx.lineTo(p.bx + p.ride.dx + p.w / 2, p.by + p.ride.dy + 12); }
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    if (p.conveyor) { // scrolling chevrons
+      ctx.shadowBlur = 0; ctx.save(); ctx.beginPath(); ctx.rect(p.x, p.y, p.w, 24); ctx.clip();
+      ctx.strokeStyle = 'rgba(255,159,28,0.7)'; ctx.lineWidth = 3;
+      const d = Math.sign(p.conveyor), off = ((time * p.conveyor) % 30 + 30) % 30;
+      for (let x = p.x - 30 + off; x < p.x + p.w + 30; x += 30) {
+        ctx.beginPath(); ctx.moveTo(x - 5 * d, p.y + 5); ctx.lineTo(x + 5 * d, p.y + 12); ctx.lineTo(x - 5 * d, p.y + 19); ctx.stroke();
+      }
+      ctx.restore();
     }
     if (p.crumble) { // cracks
       ctx.shadowBlur = 0; ctx.strokeStyle = 'rgba(200,214,255,0.5)'; ctx.lineWidth = 1; ctx.beginPath();
@@ -346,6 +395,24 @@ function draw() {
   ctx.restore();
 
   if (flash > 0) { ctx.globalAlpha = flash * 0.2; ctx.fillStyle = flashCol; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1; }
+}
+
+// background machinery (Electric Factory)
+function drawGears(c) {
+  ctx.save(); ctx.strokeStyle = 'rgba(255,214,10,0.12)'; ctx.lineWidth = 6;
+  for (let i = 0; i < 7; i++) {
+    const r = 50 + (i % 3) * 30;
+    const x = ((i * 380 - c * 0.2) % 2660 + 2660) % 2660 - 200, y = 130 + (i * 137) % 380;
+    const a = time * (i % 2 ? 0.4 : -0.4);
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.arc(x, y, r * 0.3, 0, 7); ctx.stroke();
+    for (let t = 0; t < 10; t++) {
+      const ta = a + t * Math.PI / 5;
+      ctx.beginPath(); ctx.moveTo(x + Math.cos(ta) * r, y + Math.sin(ta) * r);
+      ctx.lineTo(x + Math.cos(ta) * (r + 14), y + Math.sin(ta) * (r + 14)); ctx.stroke();
+    }
+  }
+  ctx.restore();
 }
 
 // ---------- Loop ----------
